@@ -1,0 +1,35 @@
+<svg width="480" height="320" viewBox="0 0 480 320" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Maharaja Veg Thali illustration">
+  <rect width="480" height="320" rx="20" fill="#FFF3E8"/>
+  <circle cx="240" cy="160" r="126" fill="#E5E7EB"/>
+  <circle cx="240" cy="160" r="118" fill="#FFFFFF" stroke="#D4D4D8" stroke-width="3"/>
+  <circle cx="240" cy="160" r="108" fill="#FAFAFA"/>
+  <!-- Paneer Masala Bowl -->
+  <circle cx="176" cy="110" r="32" fill="#FC8019"/>
+  <circle cx="176" cy="110" r="26" fill="#EA580C"/>
+  <rect x="164" y="98" width="10" height="10" rx="2" fill="#FEF3C7"/>
+  <rect x="180" y="106" width="10" height="10" rx="2" fill="#FEF3C7"/>
+  <rect x="168" y="114" width="9" height="9" rx="2" fill="#FEF3C7"/>
+  <!-- Dal Tadka Bowl -->
+  <circle cx="248" cy="96" r="28" fill="#F59E0B"/>
+  <circle cx="248" cy="96" r="22" fill="#FBBF24"/>
+  <circle cx="244" cy="93" r="3" fill="#DC2626"/>
+  <circle cx="255" cy="100" r="2.5" fill="#16A34A"/>
+  <!-- Jeera Rice -->
+  <circle cx="308" cy="126" r="30" fill="#F4F4F5" stroke="#E4E4E7" stroke-width="2"/>
+  <circle cx="302" cy="122" r="2" fill="#71717A"/>
+  <circle cx="312" cy="128" r="2" fill="#71717A"/>
+  <circle cx="306" cy="134" r="2" fill="#71717A"/>
+  <!-- Rotis -->
+  <ellipse cx="204" cy="202" rx="46" ry="34" fill="#FDE68A" stroke="#D97706" stroke-width="2"/>
+  <ellipse cx="212" cy="196" rx="44" ry="32" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+  <circle cx="202" cy="192" r="3" fill="#B45309" opacity="0.5"/>
+  <circle cx="222" cy="202" r="2.5" fill="#B45309" opacity="0.5"/>
+  <circle cx="214" cy="186" r="2" fill="#B45309" opacity="0.5"/>
+  <!-- Raita & Salad -->
+  <circle cx="294" cy="198" r="26" fill="#DCFCE7" stroke="#16A34A" stroke-width="2"/>
+  <circle cx="288" cy="194" r="4" fill="#16A34A"/>
+  <circle cx="300" cy="202" r="4" fill="#DC2626"/>
+  <!-- Gulab Jamun -->
+  <circle cx="146" cy="174" r="20" fill="#FED7AA"/>
+  <circle cx="146" cy="174" r="12" fill="#9A3412"/>
+</svg>

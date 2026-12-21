@@ -1,0 +1,28 @@
+# ReverseMenu — Swiggy MCP Integration Guide
+
+## 1. Current Phase 01 Status
+
+- **Default Mode:** `MCP_MODE=mock`
+- **Status Values:** `Mock`, `Disabled`, `Connected`, `Unavailable`
+- **Diagnostics Endpoint:** `GET /api/v1/integrations/mcp/status` (restricted to `ADMIN` role)
+
+> **Disclosure:** Official Swiggy MCP server URLs, credentials, and tool schemas have **not** been supplied. ReverseMenu does not invent Swiggy endpoints or execute real orders/payments.
+
+## 2. Module Structure (`backend/integrations/mcp/`)
+
+| File | Responsibility |
+| --- | --- |
+| `config.py` | Reads `MCP_MODE`, `MCP_SERVER_URL`, `MCP_API_KEY`, `MCP_TIMEOUT_SECONDS` and validates live readiness |
+| `schemas.py` | `MCPStatusData`, `MCPToolDescriptor`, `MCPInvocationResult` |
+| `tool_discovery.py` | Dynamic registry of discovered tools |
+| `mock_provider.py` | Synthetic `MockMCPProvider` exposing `mock.catalog.ping` |
+| `client.py` | HTTP transport client with timeout and error handling |
+| `adapter.py` | `SwiggyMCPAdapter` routing between `mock`, `disabled`, and `live` |
+| `router.py` | Admin-only `/api/v1/integrations/mcp/status` endpoint |
+
+## 3. Adding Authorized Live Integration Later
+
+1. Obtain official Swiggy MCP endpoint URL, auth headers, and tool schemas.
+2. Set `MCP_MODE=live`, `MCP_SERVER_URL=...`, and `MCP_API_KEY=...` in `.env` (never commit `.env`).
+3. Implement tool discovery and schema validation inside `MCPClient` (`backend/integrations/mcp/client.py`).
+4. Keep dynamic pricing, conditional commitments, and batch locking inside ReverseMenu's own database transactions.
