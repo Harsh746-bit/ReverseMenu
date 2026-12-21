@@ -17,10 +17,6 @@ from backend.core.schemas import SuccessResponse
 from fastapi.encoders import jsonable_encoder
 
 
-def response(data):
-    return SuccessResponse(data=jsonable_encoder(data))
-
-
 from backend.restaurants.models import RestaurantProfile
 from backend.offers.models import RestaurantOffer, PriceTier, OfferItem, KitchenBatch, utcnow
 from backend.orders.models import Batch, Quote, Trip
@@ -29,6 +25,11 @@ from backend.payments.service import transact, payment
 from backend.commitments.models import Commitment
 from backend.pricing.service import check, snapshot, locked, active
 from backend.notifications.events import emit
+
+
+def response(data):
+    return SuccessResponse(data=jsonable_encoder(data))
+
 
 router = APIRouter(prefix="/admin/demo", tags=["Development"])
 
@@ -141,6 +142,7 @@ def execute(db, p, actor=None):
     if o and p.action == "reset":
         o.scenario = "archive-" + uuid4().hex
         o.status = "CANCELLED"
+        emit(db, o, "demo.archived", public=False)
         for c in active(db, o.id):
             c.status = "CANCELLED"
         for t in db.scalars(select(Trip).filter_by(batch_id=o.id).where(Trip.status != "DELIVERED")):

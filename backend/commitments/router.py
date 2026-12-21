@@ -71,7 +71,7 @@ def apply(db, o, c, p, user):
     c.quantity = p.quantity
     c.allow_conditional = p.allow_conditional
     c.max_unit_price_paise = p.max_unit_price_paise
-    c.expires_at = p.expires_at or o.closes_at
+    c.expires_at = p.expires_at or c.expires_at or o.closes_at
     check(utcnow() < c.expires_at <= o.closes_at, "Expiry must be in the future through closing.")
     db.add(c)
     q = snapshot(db, o)

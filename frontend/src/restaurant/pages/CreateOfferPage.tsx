@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { profileService } from "@/services/profileService";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { AlertTriangle, CheckCircle2, Plus, Trash2 } from "lucide-react";
 import { Badge, Button, Card, Input, Select, Textarea, useToast } from "@/components";
@@ -43,6 +44,11 @@ export function CreateOfferPage({
   const queryClient = useQueryClient();
   const { pushToast } = useToast();
 
+  const campus = campuses.find(c=>c.name===selectedDemand?.campus_name) ?? campuses[0]
+  const points = useQuery({queryKey:["restaurant","points",campus?.id],enabled:!!campus,queryFn:()=>profileService.getCollectionPoints(campus.id)})
+  const [point,setPoint]=useState("")
+  const [windowMinutes,setWindow]=useState("60")
+  const collection=points.data?.find(c=>String(c.id)===point)??points.data?.find(c=>c.name===selectedDemand?.collection_point_name)??points.data?.[0]
   const [step, setStep] = useState(1);
   const [title, setTitle] = useState(selectedDemand?.meal_title ?? "Maharaja Veg Thali");
   const [description, setDescription] = useState(
@@ -146,7 +152,11 @@ export function CreateOfferPage({
 
   const handlePublish = () => {
     if (tierError || capacityExceeded || createOfferMutation.isPending) return;
-    const campusId = campuses[0]?.id ?? 1;
+    if(!campus||!collection||Number(windowMinutes)<5||Number(windowMinutes)>240){
+      pushToast({type:"error",title:"Select a collection point and a 5–240 minute delivery window."})
+      return
+    }
+    const campusId = campus.id;
     const sortedTiers = [...tiers].sort((a, b) => a.minimum_quantity - b.minimum_quantity);
     const closesAt = new Date(
       Date.now() + Math.max(1, Number(closesInHours) || 2) * 3600 * 1000
@@ -163,6 +173,9 @@ export function CreateOfferPage({
       minimum_quantity: sortedTiers[0].minimum_quantity,
       prep_time_minutes: Number(prepTimeMinutes) || 35,
       closes_at: closesAt,
+      collection_point_id: collection.id,
+      delivery_start:new Date(Date.parse(closesAt)+(Number(prepTimeMinutes)||35)*60000).toISOString(),
+      delivery_end:new Date(Date.parse(closesAt)+((Number(prepTimeMinutes)||35)+Number(windowMinutes))*60000).toISOString(),
       items: items.filter((i) => i.item_name.trim().length > 0),
       tiers: sortedTiers,
     });
@@ -317,6 +330,8 @@ export function CreateOfferPage({
               value={closesInHours}
               onChange={(e) => setClosesInHours(e.target.value)}
             />
+            <label className="text-sm">Collection point<select className="block rounded-xl border p-2" value={collection?.id??""} onChange={e=>setPoint(e.target.value)}>{points.data?.map(c=><option value={c.id} key={c.id}>{c.name}</option>)}</select></label>
+            <Input label="Delivery window after prep (mins)" type="number" value={windowMinutes} onChange={e=>setWindow(e.target.value)}/>
           </div>
 
           <div className="space-y-2">
@@ -628,7 +643,7 @@ export function CreateOfferPage({
                 <strong>Max Capacity:</strong> {capacityNum} meals
               </p>
               <p>
-                <strong>Prep Time:</strong> {prepTimeMinutes} mins
+                <strong>Prep Time:</strong> {prepTimeMinutes} mins · {collection?.name} · {windowMinutes} min delivery window
               </p>
             </div>
             <div className="flex flex-wrap gap-2 pt-1">

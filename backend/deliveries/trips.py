@@ -112,6 +112,7 @@ def trips(user=rider, db=Depends(get_db)):
         .join(RestaurantOffer, RestaurantOffer.id == Trip.batch_id)
         .where(
             RestaurantOffer.is_demo == r.is_demo,
+            (RestaurantOffer.scenario.is_(None) | ~RestaurantOffer.scenario.startswith("archive-")),
             (Trip.rider_id == r.id)
             | ((Trip.status == "AVAILABLE") & (Trip.quantity <= r.maximum_meal_capacity)),
         )

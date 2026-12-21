@@ -37,6 +37,9 @@ def close(db, oid, *, demo_clock=False):
     )
     q = snapshot(db, o, closing=True)
     price = q["current_unit_price_paise"]
+    if price and not demo_clock and utcnow()>=o.delivery_end:
+        price=None
+        q.update(current_unit_price_paise=None,eligible_meals=0)
     cp = route(db, o)
     terms = {
         "title": o.title,
@@ -61,7 +64,7 @@ def close(db, oid, *, demo_clock=False):
     db.flush()
     participants = active(db, oid)
     for c in participants:
-        if c.status != "ELIGIBLE":
+        if not price or c.status != "ELIGIBLE":
             c.status = "CANCELLED"
             emit(db, o, "commitment.cancelled", users=[c.student_id], public=False)
             continue

@@ -55,10 +55,10 @@ class Settings(BaseSettings):
     MCP_API_KEY: str = ""
     MCP_TIMEOUT_SECONDS: float = Field(default=10.0, ge=1.0, le=60.0)
 
-    SIM_FEE: int = Field(1000,ge=0)
-    SIM_DELIVERY: int = Field(500,ge=0)
-    SIM_TAX: int = Field(200,ge=0)
-    SIM_VARIABLE_COST: int = Field(4800,ge=0)
+    SIM_FEE: int = Field(1000, ge=0)
+    SIM_DELIVERY: int = Field(500, ge=0)
+    SIM_TAX: int = Field(200, ge=0)
+    SIM_VARIABLE_COST: int = Field(4800, ge=0)
     DEMO_ACCOUNTS_ENABLED: bool = True
     DEMO_STUDENT_PASSWORD: str = "StudentDemo@123"
     DEMO_RESTAURANT_PASSWORD: str = "RestaurantDemo@123"
@@ -76,6 +76,14 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def validate_production_constraints(self) -> "Settings":
         if self.APP_ENV == "production":
+            if self.DEBUG or self.SESSION_SECRET == type(self).model_fields["SESSION_SECRET"].default:
+                raise ValueError("Disable debug and supply a production session secret.")
+            if (
+                not self.CORS_ORIGINS
+                or self.FRONTEND_URL not in self.CORS_ORIGINS
+                or any(not origin.startswith("https://") for origin in self.CORS_ORIGINS)
+            ):
+                raise ValueError("Explicit HTTPS frontend origin required.")
             if not self.SESSION_SECRET or self.SESSION_SECRET.strip().lower() in _INSECURE_SECRET_MARKERS:
                 raise ValueError("SESSION_SECRET must be set to a strong non-default secret in production.")
             if len(self.SESSION_SECRET) < 32:
@@ -83,7 +91,9 @@ class Settings(BaseSettings):
             if self.DEMO_ACCOUNTS_ENABLED:
                 raise ValueError("DEMO_ACCOUNTS_ENABLED must be false in production.")
             if any(origin == "*" for origin in self.CORS_ORIGINS):
-                raise ValueError("Wildcard CORS_ORIGINS ('*') is forbidden with credentialed cookies in production.")
+                raise ValueError(
+                    "Wildcard CORS_ORIGINS ('*') is forbidden with credentialed cookies in production."
+                )
             if not self.SESSION_COOKIE_SECURE:
                 raise ValueError("SESSION_COOKIE_SECURE must be true in production.")
         return self

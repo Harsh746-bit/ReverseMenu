@@ -309,7 +309,7 @@ def _to_kitchen_batch_out(batch: KitchenBatch) -> KitchenBatchOut:
 def list_my_kitchen_batches(db: Session, user: User) -> list[KitchenBatchOut]:
     profile = get_restaurant_profile_by_user(db, user)
     batches = list_kitchen_batches_for_restaurant(db, profile.id)
-    return [_to_kitchen_batch_out(b) for b in batches]
+    return [_to_kitchen_batch_out(b) for b in batches if not (b.offer.scenario or "").startswith("archive-")]
 
 
 def update_kitchen_batch_status(

@@ -36,6 +36,7 @@ vi.mock("@/services/authService", () => ({
 vi.mock("@/services/profileService", () => ({
   profileService: {
     getCampuses: vi.fn(),
+    getCollectionPoints: vi.fn().mockResolvedValue([{id:1,campus_id:1,name:"Hostel Gate"}]),
     getRestaurantProfile: vi.fn(),
   },
 }));

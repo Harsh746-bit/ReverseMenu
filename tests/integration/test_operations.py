@@ -20,8 +20,11 @@ def test_operations(client, db_session, monkeypatch):
     version = websocket.read(token, "admin", None)[0]["version"]
     client.post("/api/v1/admin/demo", json={"scenario": "practice", "action": "reset"}, headers=h)
     assert "offer.created" in {e["event"] for e in websocket.read(token, "admin", version)}
-    monkeypatch.setattr(settings, "DEMO_ACCOUNTS_ENABLED", False)
+    monkeypatch.setattr(settings, "APP_ENV", "staging")
     assert client.post("/api/v1/admin/demo", json={}, headers=h).status_code == 403
+    monkeypatch.setattr(settings, "DEMO_ACCOUNTS_ENABLED", False)
+    assert client.post("/api/v1/admin/demo", json={}, headers=h).status_code == 401
+    assert websocket.read(token, "admin", None) is None
 
 
 def test_report_and_adapter():

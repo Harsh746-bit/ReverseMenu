@@ -80,7 +80,7 @@ def snapshot(db, o, closing=False):
     for c in active(db, o.id):
         if c.offer_version != o.version or o.status == "CANCELLED":
             c.status = "CANCELLED"
-        elif c.expires_at < now and c.expires_at < deadline:
+        elif c.expires_at <= now and c.expires_at < deadline:
             c.status = "EXPIRED"
         else:
             rows.append(c)

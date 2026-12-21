@@ -1,3 +1,4 @@
+import {useRoom} from "@/services/market"
 import { useState, type FormEvent } from "react";
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import "@/restaurant/restaurant.css";
@@ -39,6 +40,7 @@ const PAGE_META: Record<string, { title: string; breadcrumb: string }> = {
 };
 
 export function RestaurantDashboard() {
+  useRoom("restaurant")
   const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();

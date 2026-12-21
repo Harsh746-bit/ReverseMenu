@@ -16,7 +16,7 @@ const loginSchema = z.object({
 
 type LoginFormValues = z.infer<typeof loginSchema>;
 
-const DEMO_ACCOUNTS_ENABLED = import.meta.env.VITE_DEMO_ACCOUNTS_ENABLED !== "false";
+const DEMO_ACCOUNTS_ENABLED = import.meta.env.DEV && import.meta.env.VITE_DEMO_ACCOUNTS_ENABLED !== "false";
 
 const DEMO_CREDENTIALS = [
   { role: "Student", email: "student@example.test", password: "StudentDemo@123" },

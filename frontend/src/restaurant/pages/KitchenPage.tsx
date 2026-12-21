@@ -9,7 +9,7 @@ import type { KitchenBatchOut, KitchenStatusValue } from "@/restaurant/types";
 const NEXT_STATUS: Record<KitchenStatusValue, { next: KitchenStatusValue; label: string } | null> = {
   PENDING: { next: "PREPARING", label: "Start Preparing" },
   PREPARING: { next: "READY_FOR_PICKUP", label: "Mark Ready for Pickup" },
-  READY_FOR_PICKUP: { next: "HANDED_OVER", label: "Mark Handed Over" },
+  READY_FOR_PICKUP: null,
   HANDED_OVER: null,
 };
 
@@ -98,6 +98,7 @@ export function KitchenPage({ batches }: { batches: KitchenBatchOut[] }) {
                       </li>
                     ))}
                   </ul>
+                  {b.status==="READY_FOR_PICKUP" && <p>Waiting for rider pickup verification.</p>}
                   {nextAction && (
                     <Button
                       size="sm"

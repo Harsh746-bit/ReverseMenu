@@ -23,6 +23,7 @@ def read(token, room, cursor):
         if (
             not s
             or not s.user.is_active
+            or (s.user.is_demo and not get_settings().DEMO_ACCOUNTS_ENABLED)
             or s.expires_at <= now
             or s.last_activity_at + timedelta(minutes=get_settings().SESSION_IDLE_TIMEOUT_MINUTES) <= now
         ):

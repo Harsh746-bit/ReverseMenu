@@ -45,6 +45,9 @@ export interface PriceTierOut extends PriceTierInput {
 }
 
 export interface OfferCreatePayload {
+  collection_point_id?:number;
+  delivery_start?:string;
+  delivery_end?:string;
   campus_id: number;
   demand_cluster_id?: number | null;
   title: string;
@@ -137,7 +140,7 @@ export interface ForecastPoint {
   meal_window: string;
   predicted_meals: number;
   historical_avg_meals: number;
-  confidence_score: number;
+  confidence_score: number | null;
   is_demo: boolean;
 }
 
@@ -146,6 +149,7 @@ export interface ForecastSummaryData {
   campus_name: string;
   is_demo: boolean;
   points: ForecastPoint[];
+  benchmark?: {selected:string;test:Record<string,{mae:number;wape:number}>} | null;
 }
 
 export interface RestaurantNotificationItem {

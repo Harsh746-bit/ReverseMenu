@@ -58,11 +58,16 @@ def update_my_restaurant_profile(
         profile.maximum_capacity = payload.maximum_capacity
     if payload.is_available is not None:
         profile.is_available = payload.is_available
-    from backend.pricing.service import snapshot,locked
+    from backend.pricing.service import snapshot, locked
     from backend.offers.models import RestaurantOffer
+
     db.flush()
-    for oid in db.scalars(select(RestaurantOffer.id).filter_by(restaurant_profile_id=profile.id,status="OPEN").order_by(RestaurantOffer.id)).all():
-        snapshot(db,locked(db,oid))
+    for oid in db.scalars(
+        select(RestaurantOffer.id)
+        .filter_by(restaurant_profile_id=profile.id, status="OPEN")
+        .order_by(RestaurantOffer.id)
+    ).all():
+        snapshot(db, locked(db, oid))
     db.commit()
     db.refresh(profile)
     return _to_profile_data(profile, user)
@@ -70,6 +75,11 @@ def update_my_restaurant_profile(
 
 def list_anonymized_campus_demands(dietary_tag: str | None = None) -> list[AnonymizedDemandCluster]:
     """Return 30 anonymized campus demand summaries (demo placeholder until Member 1 demands live)."""
+    from backend.core.config import get_settings
+
+    settings = get_settings()
+    if settings.APP_ENV not in {"development", "test"} or not settings.DEMO_ACCOUNTS_ENABLED:
+        return []
     clusters = build_demo_campus_demands()
     if dietary_tag:
         return [c for c in clusters if c.dietary_tag.lower() == dietary_tag.strip().lower()]

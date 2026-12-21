@@ -91,6 +91,8 @@ def operations(user=admin, db=Depends(get_db)):
     metrics = {
         "Registered students": len(students),
         "Restaurants": len(restaurants),
+        "Riders": len(rows(Rider)),
+        "Campuses": len(campuses),
         "Active partners": sum(r.is_available and r.verification_status == "VERIFIED" for r in restaurants),
         "Demo demands": len(demands),
         "Active offers": len(current),
@@ -109,6 +111,22 @@ def operations(user=admin, db=Depends(get_db)):
     for q in rows(Quote):
         if q.offer_id in offers:
             quotes.setdefault(q.offer_id, dict(q.snapshot, version=q.version))
+    for o in current:
+        quotes.setdefault(
+            o.id,
+            dict(
+                offer_id=o.id,
+                status="OPEN",
+                current_unit_price_paise=None,
+                eligible_meals=0,
+                waiting_meals=0,
+                maximum_capacity=o.maximum_capacity,
+                next_threshold=o.tiers[0].minimum_quantity,
+                next_unit_price_paise=o.tiers[0].unit_price_paise,
+                additional_eligible_meals_needed=o.tiers[0].minimum_quantity,
+                version=0,
+            ),
+        )
     report = benchmark()
     mcp = get_mcp_adapter().get_status()
     cfg = get_settings()

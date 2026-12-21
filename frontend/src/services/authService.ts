@@ -29,6 +29,7 @@ export const authService = {
 
   async getMe(): Promise<UserSummary> {
     const res = await apiClient.get<ApiSuccessResponse<UserSummary>>("/auth/me");
+    await this.ensureCsrf();
     return res.data.data;
   },
 };

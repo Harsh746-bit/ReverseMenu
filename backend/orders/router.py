@@ -9,15 +9,16 @@ from backend.core.schemas import SuccessResponse
 from fastapi.encoders import jsonable_encoder
 
 
-def response(data):
-    return SuccessResponse(data=jsonable_encoder(data))
-
-
 from backend.orders.models import Batch, Order, Trip, History
 from backend.orders.service import close, kitchen
 from backend.offers.models import RestaurantOffer
 from backend.payments.service import payment, transact, settle
 from backend.pricing.service import locked
+
+
+def response(data):
+    return SuccessResponse(data=jsonable_encoder(data))
+
 
 router = APIRouter(tags=["Orders and simulation"])
 admin = Depends(require_roles(R.ADMIN))
@@ -42,7 +43,11 @@ def detail(db, row):
         kitchen=k.status,
         history=list(db.scalars(select(History.status).filter_by(order_id=row.id).order_by(History.id))),
         trips=[
-            dict(quantity=t.quantity, status=t.status)
+            dict(
+                quantity=t.quantity,
+                status=t.status,
+                simulation_code=t.code if t.status == "ARRIVED_AT_CAMPUS" else None,
+            )
             for t in db.scalars(select(Trip).filter_by(batch_id=b.id).order_by(Trip.sequence))
         ],
     )

@@ -54,10 +54,10 @@ export function ForecastingPage({ forecast }: { forecast: ForecastSummaryData | 
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-blue-200 bg-blue-50/70 px-4 py-3 text-xs text-[#2563EB]">
         <span>
-          <strong>Synthetic Demonstration Forecast:</strong> Compares baseline projected dinner
-          volumes against historical averages. Trained ML forecasting will be integrated in Phase 03+.
+          <strong>{forecast?.is_demo?"Synthetic estimates":"Demand estimates"}</strong> · Daily totals for planning only. Start preparation after payment confirmation.
+          {forecast?.benchmark && <p>{forecast.benchmark.selected} · Test MAE {forecast.benchmark.test[forecast.benchmark.selected].mae.toFixed(2)} meals per category and period · WAPE {(forecast.benchmark.test[forecast.benchmark.selected].wape*100).toFixed(1)}%</p>}
         </span>
-        {forecast?.is_demo && <Badge variant="info">Demo Baseline</Badge>}
+        {forecast?.is_demo && <Badge variant="info">Synthetic data</Badge>}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -70,7 +70,7 @@ export function ForecastingPage({ forecast }: { forecast: ForecastSummaryData | 
         <StatCard
           label="7-Day Average Demand"
           value={`${formatIndianNumber(avgMeals)} meals/day`}
-          hint="Projected dinner volume"
+          hint="Projected daily volume"
           icon={<TrendingUp className="h-4 w-4" />}
         />
         <StatCard
