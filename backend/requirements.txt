@@ -1,0 +1,22 @@
+# Core web framework and ASGI server
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+python-multipart==0.0.20
+
+# Configuration and validation
+pydantic==2.10.4
+pydantic-settings==2.7.1
+email-validator==2.2.0
+
+# Database and migrations
+sqlalchemy==2.0.36
+alembic==1.14.0
+psycopg[binary]==3.2.4
+
+# Security and authentication
+argon2-cffi==23.1.0
+
+# HTTP client and testing
+httpx==0.28.1
+pytest==8.3.4
+pytest-asyncio==0.25.0
