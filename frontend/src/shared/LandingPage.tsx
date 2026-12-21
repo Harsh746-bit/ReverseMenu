@@ -82,7 +82,7 @@ export function LandingPage() {
                 Sign In
               </Button>
             </Link>
-            <Link to="/login">
+            <Link to="/register">
               <Button variant="primary" size="sm" rightIcon={<ArrowRight className="h-4 w-4" />}>
                 Get Started
               </Button>

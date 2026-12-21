@@ -88,15 +88,12 @@ class Registration(Preferences):
 
 
 def save(db, user, p, profile):
-    from backend.core.config import get_settings
-
     campus = db.get(Campus, p.campus_id)
     point = db.get(CollectionPoint, p.preferred_collection_point_id)
     check(
         campus and campus.is_active and point and point.is_active and point.campus_id == campus.id,
         "Choose an active campus and pickup point.",
     )
-    check(not campus.is_demo or get_settings().DEMO_ACCOUNTS_ENABLED, "Demo campus unavailable.")
     check(len(p.full_name.strip()) >= 2, "Enter your full name.")
     if profile is None:
         user.is_demo = campus.is_demo

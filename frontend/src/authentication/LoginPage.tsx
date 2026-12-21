@@ -118,7 +118,17 @@ export function LoginPage() {
             <Button type="submit" className="w-full" size="lg" isLoading={isSubmitting}>
               Sign In
             </Button>
-          </form><Link className="block py-4 text-center font-bold text-orange-700" to="/register">Create a student account</Link>
+          </form>
+
+          <div className="mt-5 rounded-2xl border border-[#FFE1C7] bg-[#FFF8F2] p-4 text-center">
+            <p className="text-xs font-medium text-[#71717A]">New student on campus?</p>
+            <Link
+              className="mt-2 inline-flex w-full items-center justify-center rounded-xl border border-[#FC8019] bg-white px-4 py-2.5 text-sm font-bold text-[#DC5C05] transition hover:bg-[#FFF3E8]"
+              to="/register"
+            >
+              Create a student account
+            </Link>
+          </div>
 
           {DEMO_ACCOUNTS_ENABLED && (
             <div className="mt-6 border-t border-[#E5E7EB] pt-5">
