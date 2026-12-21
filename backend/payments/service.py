@@ -48,17 +48,28 @@ def transact(db, o, row, kind, key, amount=None):
             "Authorization exceeded.",
         )
         if kind == "release":
-            check(
-                not db.scalar(
-                    select(Payment.id)
-                    .join_from(Payment, Order)
-                    .filter_by(batch_id=b.id)
-                    .where(Payment.status == "CAPTURED")
-                ),
-                "Captured orders cannot be released.",
-            )
             for other in orders(db, b.id):
-                payment(db, other).status = "RELEASED"
+                pay = payment(db, other)
+                captured = pay.status == "CAPTURED"
+                check(
+                    not captured or b.status == "PAYMENT_FAILED",
+                    "Resolve the failure before compensating payments.",
+                )
+                pay.status = "REFUNDED" if captured else "RELEASED"
+                if other.id != row.id:
+                    reversal = Ledger(
+                        payment_id=pay.id,
+                        reference=uuid4().hex,
+                        key=uuid4().hex,
+                        kind="refund" if captured else "release",
+                        amount=pay.amount,
+                    )
+                    db.add(reversal)
+                    db.flush()
+                    if captured:
+                        pay.refunded = pay.amount
+                        db.add(Refund(entry_id=reversal.id, amount=pay.amount))
+                        emit(db, o, "refund.completed", users=[other.student_id], public=False)
                 db.get(Commitment, other.commitment_id).status = "CANCELLED"
             advance(db, o, b, "CANCELLED", "batch.cancelled")
             o.status = "CANCELLED"

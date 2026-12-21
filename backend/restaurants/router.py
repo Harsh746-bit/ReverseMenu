@@ -54,11 +54,15 @@ def patch_my_restaurant_profile(
 
 @router.get("/demands", response_model=SuccessResponse[list[AnonymizedDemandCluster]])
 def get_campus_demand_inbox(
+    db: Session = Depends(get_db),
     dietary_tag: str | None = Query(default=None),
     _current_user: User = Depends(require_roles(RoleName.RESTAURANT)),
 ) -> SuccessResponse[list[AnonymizedDemandCluster]]:
+    from backend.demands.router import inbox
+
     return SuccessResponse(
-        data=list_anonymized_campus_demands(dietary_tag=dietary_tag),
+        data=inbox(db, dietary_tag, _current_user.is_demo)
+        + list_anonymized_campus_demands(dietary_tag=dietary_tag),
         message="Anonymized campus demand inbox retrieved",
     )
 

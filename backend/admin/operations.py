@@ -65,6 +65,9 @@ def operations(user=admin, db=Depends(get_db)):
         u for u in rows(User) if u.role.name == "STUDENT" and not u.email.endswith("@simulation.invalid")
     ]
     demands = list_anonymized_campus_demands() if enabled() else []
+    from backend.demands.router import inbox
+
+    live_requests = inbox(db)
     current = [
         o
         for o in offers.values()
@@ -95,6 +98,7 @@ def operations(user=admin, db=Depends(get_db)):
         "Riders": len(rows(Rider)),
         "Campuses": len(campuses),
         "Active partners": sum(r.is_available and r.verification_status == "VERIFIED" for r in restaurants),
+        "Live demands": len(live_requests),
         "Demo demands": len(demands),
         "Active offers": len(current),
         "Eligible commitments": db.scalar(
@@ -157,8 +161,14 @@ def operations(user=admin, db=Depends(get_db)):
         "Campuses": project(Campus, "id name city is_active is_demo"),
         "Collection points": project(CollectionPoint, "id name campus_id is_active is_demo"),
         "Demand monitoring": [
-            dict(meal=d.meal_title, campus=d.campus_name, quantity=d.requested_quantity, period=d.meal_window)
-            for d in demands
+            dict(
+                source="Demo" if d.is_demo else "Students",
+                meal=d.meal_title,
+                campus=d.campus_name,
+                quantity=d.requested_quantity,
+                period=d.meal_window,
+            )
+            for d in live_requests + demands
         ],
         "Active offers": [
             dict(id=o.id, meal=o.title, closes=o.closes_at, capacity=o.maximum_capacity, demo=o.is_demo)

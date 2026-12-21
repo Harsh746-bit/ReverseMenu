@@ -6,13 +6,6 @@
 3. **Capacity Validation:** Backend (`CAPACITY_EXCEEDED`) and frontend (`CreateOfferPage.tsx`, `DemandDetailDrawer.tsx`) prevent offers exceeding `profile.maximum_capacity`, clearly surface capacity shortfalls, and disclose partial-fulfillment caps.
 4. **5-Step Dynamic Offer Wizard:** Configurable add/remove pricing tiers, strict descending-price validation in integer paise, variable cost preview, and loss-tier warnings.
 
-## Remaining Mock / Quota-Limited Functionality
-- **Food Photography Quota:** 13 categories have dedicated generated WebP photos; 9 categories (`Chole Bhature`, `Paratha`, `Misal Pav`, `Idli Vada`, `Chicken Rice Bowl`, `Egg Rice`, `Veg Pulao`, `Dal Khichdi`, `Vegan Meals`) map to their closest culinary match in `foodImages.ts` due to `HTTP 429 RESOURCE_EXHAUSTED` on the image-generation model (documented in `frontend/src/restaurant/assets/food/MANIFEST.md`).
-- **Demo Data Providers:** `GET /api/v1/restaurants/demands` (`is_demo: true`), `GET /api/v1/forecast` (`is_demo: true`), and `GET /api/v1/offers` (`is_demo_rating: true`).
+## Campus integration
 
-## Remaining Integration Dependencies
-- **Member 1:** Replace `build_demo_campus_demands()` in `backend/restaurants/service.py` with live anonymized `demand_clusters` queries.
-- **Harsh** has integrated the transactional lock. Payment confirmation sets kitchen quantity and verified rider collection completes handover.
-
-## Member 1 Modules Untouched
-`frontend/src/student/`, `backend/students/`, `backend/demands/`, `backend/recommendations/`, and `tests/student/` were not modified.
+The inbox merges anonymized student requests with labeled fixtures. Filter by Students only to rehearse real participation. See [workflows](DEMO_GUIDE.md).

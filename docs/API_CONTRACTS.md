@@ -37,7 +37,7 @@ All endpoints return a consistent JSON envelope:
 | `GET /api/v1/auth/me` | Harsh | Cookie | Restore current authenticated user |
 | `GET /api/v1/campuses` | Harsh | Public | List active campuses |
 | `GET /api/v1/collection-points` | Harsh | Public | List collection points (optional `?campus_id=`) |
-| `GET /api/v1/students/me` | Member 1 | `STUDENT` | Fetch student profile & budgets |
+| `GET /api/v1/students/me` | Harsh | `STUDENT` | Fetch student profile & budgets |
 | `GET /api/v1/restaurants/me` | Harsh | `RESTAURANT` | Fetch restaurant profile & capacity |
 | `GET /api/v1/deliveries/me` | Harsh | `DELIVERY` | Fetch rider profile & capacity |
 | `GET /api/v1/admin/overview` | Harsh | `ADMIN` | Live DB counts, health, MCP status, audit logs |
@@ -47,25 +47,9 @@ Swagger OpenAPI UI: `http://localhost:8000/docs`
 
 ---
 
-## 2. Planned APIs (Phase 02+ Contracts)
+## 2. Student APIs
 
-### Member 1 — Student & AI (`backend/demands/`, `backend/recommendations/`)
-
-- **`POST /api/v1/demands`** (`STUDENT`, CSRF)
-  - Purpose: Create a manual or NLP-parsed meal demand.
-  - Request: `{"campus_id": 1, "collection_point_id": 1, "meal_title": "Veg Thali", "dietary_tag": "Vegetarian", "max_budget_paise": 8500, "window_start": "2026-12-21T19:00:00+05:30", "window_end": "2026-12-21T20:00:00+05:30"}`
-  - Response `201`: `{"success": true, "data": {"id": 101, "status": "OPEN"}, "message": "Demand created"}`
-  - Errors: `400` invalid window, `422` negative budget.
-- **`GET /api/v1/demands`** (`STUDENT` or `RESTAURANT`)
-  - Purpose: Students view their demands; restaurants view anonymized campus aggregates without private student caps.
-- **`GET /api/v1/demands/{id}`** (`STUDENT` or `RESTAURANT`)
-  - Purpose: Fetch demand cluster details and compatible participant count.
-- **`POST /api/v1/demands/match`** (`STUDENT`, CSRF)
-  - Purpose: Match a student demand against open campus clusters (food similarity 35%, time 25%, budget 20%, location 20%).
-- **`POST /api/v1/demands/{id}/join`** (`STUDENT`, CSRF)
-  - Purpose: Join an existing compatible demand cluster.
-- **`GET /api/v1/recommendations`** (`STUDENT`)
-  - Purpose: Return personalized meal/offer recommendations based on dietary preference and budget.
+Use the [student contract](STUDENT_INTEGRATION_CONTRACT.md) for profile registration, preferences and campus requests. The generated /docs reference is available on the API host.
 
 ## 3. Implemented marketplace APIs
 

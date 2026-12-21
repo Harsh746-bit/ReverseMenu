@@ -9,6 +9,7 @@ from backend.core.schemas import SuccessResponse
 from fastapi.encoders import jsonable_encoder
 
 
+from backend.demands.models import Parcel
 from backend.orders.models import Batch, Order, Trip, History
 from backend.orders.service import close, kitchen
 from backend.offers.models import RestaurantOffer
@@ -35,6 +36,7 @@ def detail(db, row):
     p = payment(db, row)
     k = kitchen(db, b.id)
     return dict(
+        created_at=row.created_at,
         id=row.id,
         batch_id=b.id,
         quantity=row.quantity,
@@ -48,11 +50,16 @@ def detail(db, row):
         history=list(db.scalars(select(History.status).filter_by(order_id=row.id).order_by(History.id))),
         trips=[
             dict(
-                quantity=t.quantity,
+                parcel_id=x.id,
+                quantity=x.quantity,
+                collected=x.collected_at,
+                expires=x.expires,
                 status=t.status,
-                simulation_code=t.code if t.status == "ARRIVED_AT_CAMPUS" else None,
+                simulation_code=x.code if t.status == "ARRIVED_AT_CAMPUS" else None,
             )
-            for t in db.scalars(select(Trip).filter_by(batch_id=b.id).order_by(Trip.sequence))
+            for t, x in db.execute(
+                select(Trip, Parcel).join(Parcel).where(Parcel.order_id == row.id).order_by(Trip.sequence)
+            )
         ],
     )
 

@@ -39,6 +39,9 @@ class AnonymizedDemandCluster(BaseModel):
     min_budget_paise: int = 0
     max_budget_paise: int = 0
     suggested_budget_band_paise: str
+    components: list[dict] = []
+    delivery_start: str | None = None
+    delivery_end: str | None = None
     required_items: list[str] = []
     closes_at: str = ""
     is_demo: bool = True

@@ -61,7 +61,7 @@ export function RestaurantDashboard() {
   });
 
   const demandsQuery = useQuery({
-    queryKey: ["restaurant", "demands"],
+    queryKey: ["restaurant", "demands"],refetchInterval:5000,
     queryFn: () => restaurantService.getDemandInbox(),
   });
 

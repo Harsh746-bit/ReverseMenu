@@ -115,6 +115,9 @@ class KitchenPrepItem(BaseModel):
 
 
 class KitchenBatchOut(BaseModel):
+    payout_paise: int | None = None
+    contribution_paise: int | None = None
+    gross_paise: int | None = None
     id: int
     offer_id: int
     offer_title: str

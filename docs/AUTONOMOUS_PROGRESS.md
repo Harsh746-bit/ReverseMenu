@@ -1,11 +1,18 @@
-# ReverseMenu · Harsh Bhanarkar
+# ReverseMenu progress
 
-Resumed feature/pricing-engine at 7f33ffc. Prior milestones are in [CODEX_PROGRESS](CODEX_PROGRESS.md). No previous AUTONOMOUS_PROGRESS file existed in fetched history. [PR #3](https://github.com/Harsh746-bit/ReverseMenu/pull/3) passed CI before resumption. Tracked tree clean. Existing frontend/.vite excluded.
+Harsh maintains all modules. Feature work started on feature/student from develop at a2c8375 after [PR #3](https://github.com/Harsh746-bit/ReverseMenu/pull/3) merged. [Release PR #4](https://github.com/Harsh746-bit/ReverseMenu/pull/4) remains an open draft targeting main. The pre-existing frontend/.vite cache stays local.
 
-COMPLETED. Shared reservations across regular offers, immutable simulation assumptions for new locks, release and neighbor quote refresh, SQL eligibility counts and latest quote selection. Stage and Practice remain isolated. Legacy settlements use their prior fallback. See [pricing](PRICING_ENGINE.md) and [simulation](PAYMENT_SIMULATION.md).
+## Completed implementation
 
-PASSED locally. 43 backend tests including parallel closers, adjacent windows, capacity release and policy changes. 14 frontend tests, TypeScript, lint and production build passed with the pre-existing three Fast Refresh warnings and bundle size advisory. Docker services running. Previously verified browser rehearsal is documented in TESTING.md.
+- Phase 05 adds student registration and preferences, live rooms, invitations, tier participation, budgets, checkout, tracking, parcel confirmation, notifications and reordering.
+- Phase 06 adds PostgreSQL requests, private caps, deterministic parsing, compatibility ranking, restaurant comparisons and campus trends. Development fixtures are labeled separately.
+- Phase 07 connects all four roles. An administrator can cancel a failed batch with compensating refunds. Each order has a parcel allocation and private code for each trip.
+- Phase 08 includes the [two walkthroughs](DEMO_GUIDE.md), regression tests and local browser rehearsal. [Historical milestones](CODEX_PROGRESS.md) record earlier iterations.
 
-REQUIRES REVIEW. Development integration authorized for PR #3 only. No migration required beyond 20261221_0003. After passing checks, merge #3 with explicit user authorization and open develop into main for review. Never merge main.
+## Verified locally
 
-BLOCKED. No student demand implementation on fetched branches or approved live MCP specifications. Keep the competition release simulation-only.
+Migration chain 0001 through 0005 on fresh PostgreSQL and incremental local upgrade from 0003. One Alembic head. The regression suites cover 47 backend and 16 frontend tests. Headless Edge completed the two-student flow and the separate 50-meal rehearsal. See [testing](TESTING.md).
+
+## Integration
+
+Keep the feature PR against develop gated on both CI jobs. After integration, verify the existing release draft and Actions on the merged develop commit. Main remains reserved for human review. No public deployment, live payment or external order. See [limitations](PROJECT_STATUS.md).

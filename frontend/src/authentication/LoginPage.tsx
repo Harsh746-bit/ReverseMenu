@@ -118,7 +118,7 @@ export function LoginPage() {
             <Button type="submit" className="w-full" size="lg" isLoading={isSubmitting}>
               Sign In
             </Button>
-          </form>
+          </form><Link className="block py-4 text-center font-bold text-orange-700" to="/register">Create a student account</Link>
 
           {DEMO_ACCOUNTS_ENABLED && (
             <div className="mt-6 border-t border-[#E5E7EB] pt-5">

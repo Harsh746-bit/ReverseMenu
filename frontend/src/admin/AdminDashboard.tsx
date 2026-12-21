@@ -167,13 +167,32 @@ function Records({ name, data }: { name: string; data: Data }) {
       const path = "/orders/" + r.order + "/simulate";
       if (["AUTHORIZED", "FAILED"].includes(String(r.status)))
         return (
-          <button
-            onClick={() =>
-              mutate(path, { action: "capture", key: crypto.randomUUID() })
-            }
-          >
-            Simulate capture
-          </button>
+          <>
+            <button
+              onClick={() =>
+                mutate(path, { action: "capture", key: crypto.randomUUID() })
+              }
+            >
+              Simulate capture
+            </button>
+            {r.status === "FAILED" && (
+              <button
+                onClick={() => {
+                  if (
+                    confirm(
+                      "Cancel the entire batch and refund captured payments?",
+                    )
+                  )
+                    mutate(path, {
+                      action: "release",
+                      key: crypto.randomUUID(),
+                    });
+                }}
+              >
+                Cancel and refund batch
+              </button>
+            )}
+          </>
         );
       if (
         data.tables["Order batches"].some(

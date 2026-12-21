@@ -65,7 +65,7 @@ def record(db, o, data):
     db.add(Quote(offer_id=o.id, version=version, snapshot=data))
     db.flush()
     result = dict(data, version=version)
-    emit(db, o, "price.updated", result)
+    emit(db, o, "price.updated", result, users=[] if o.scenario else [c.student_id for c in active(db, o.id)])
     return result
 
 

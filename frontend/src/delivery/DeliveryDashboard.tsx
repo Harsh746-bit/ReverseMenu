@@ -19,6 +19,7 @@ type Trip = {
   title: string;
   start: string;
   end: string;
+  parcels?: { id: number; quantity: number; collected: boolean }[];
   simulation_code: string | null;
   earnings_paise: number;
   demo: boolean;
@@ -83,6 +84,9 @@ function TripCard({ trip: t }: { trip: Trip }) {
             )
               perform(step[0], {
                 quantity: Number(f.get("quantity")),
+                ...(f.has("parcel")
+                  ? { parcel_id: Number(f.get("parcel")) }
+                  : {}),
                 code: String(f.get("code") || ""),
               });
           }}
@@ -97,6 +101,17 @@ function TripCard({ trip: t }: { trip: Trip }) {
             {t.status === "ARRIVED_AT_CAMPUS" && (
               <>
                 <label>
+                  {t.parcels?.length ? (
+                    <select required name="parcel" aria-label="Parcel">
+                      {t.parcels
+                        .filter((x) => !x.collected)
+                        .map((x) => (
+                          <option key={x.id} value={x.id}>
+                            Parcel #{x.id} · {x.quantity} meals
+                          </option>
+                        ))}
+                    </select>
+                  ) : null}
                   Handover code
                   <input
                     required

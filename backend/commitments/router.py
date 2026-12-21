@@ -60,6 +60,18 @@ def apply(db, o, c, p, user):
         and profile.dietary_preference.casefold() == o.dietary_tag.casefold(),
         "Campus or diet mismatch.",
     )
+    from backend.recommendations.match import safe
+
+    check(safe(profile, o.title, [i.item_name for i in o.items]), "Check dietary restrictions.")
+    if o.demand_cluster_id and o.demand_cluster_id >= 1000000:
+        from backend.demands.models import Seat
+
+        seat = db.get(Seat, (o.demand_cluster_id, user.id))
+        check(
+            profile.preferred_collection_point_id == o.collection_point_id
+            and (not seat or p.max_unit_price_paise <= seat.cap),
+            "Check pickup point and your private maximum.",
+        )
     check(
         {s.strip().casefold() for s in p.required_items} <= {i.item_name.casefold() for i in o.items},
         "Required items unavailable.",

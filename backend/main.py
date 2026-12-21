@@ -52,6 +52,8 @@ def create_app() -> FastAPI:
     api_v1 = APIRouter(prefix=settings.API_V1_PREFIX)
     api_v1.include_router(core_router)
     api_v1.include_router(auth_router)
+    from backend.demands.router import router as demands_router
+    api_v1.include_router(demands_router)
     api_v1.include_router(students_router)
     api_v1.include_router(restaurants_router)
     api_v1.include_router(offers_router)

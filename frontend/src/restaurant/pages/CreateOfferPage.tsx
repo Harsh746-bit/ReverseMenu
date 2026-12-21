@@ -58,7 +58,7 @@ export function CreateOfferPage({
   const [referenceRupees, setReferenceRupees] = useState("129");
   const [maxCapacity, setMaxCapacity] = useState(String(Math.min(60, profile.maximum_capacity)));
   const [prepTimeMinutes, setPrepTimeMinutes] = useState("35");
-  const [closesInHours, setClosesInHours] = useState("2");
+  const [closesInHours, setClosesInHours] = useState("120");
 
   const [items, setItems] = useState<OfferItemInput[]>(() =>
     selectedDemand?.required_items.length
@@ -87,7 +87,9 @@ export function CreateOfferPage({
     if (selectedDemand) {
       setTitle(selectedDemand.meal_title);
       setDietaryTag(selectedDemand.dietary_tag);
-      if (selectedDemand.required_items.length > 0) {
+      setPoint("")
+      if(selectedDemand.components?.length){setItems(selectedDemand.components);setClosesInHours("15")}
+      else if (selectedDemand.required_items.length > 0) {
         setItems(
           selectedDemand.required_items.map((name) => ({
             item_name: name,
@@ -159,7 +161,7 @@ export function CreateOfferPage({
     const campusId = campus.id;
     const sortedTiers = [...tiers].sort((a, b) => a.minimum_quantity - b.minimum_quantity);
     const closesAt = new Date(
-      Date.now() + Math.max(1, Number(closesInHours) || 2) * 3600 * 1000
+      Date.now() + Math.max(0.5, Number(closesInHours) || 15) * 60 * 1000
     ).toISOString();
 
     createOfferMutation.mutate({
@@ -174,8 +176,8 @@ export function CreateOfferPage({
       prep_time_minutes: Number(prepTimeMinutes) || 35,
       closes_at: closesAt,
       collection_point_id: collection.id,
-      delivery_start:new Date(Date.parse(closesAt)+(Number(prepTimeMinutes)||35)*60000).toISOString(),
-      delivery_end:new Date(Date.parse(closesAt)+((Number(prepTimeMinutes)||35)+Number(windowMinutes))*60000).toISOString(),
+      delivery_start:selectedDemand?.delivery_start??new Date(Date.parse(closesAt)+(Number(prepTimeMinutes)||35)*60000).toISOString(),
+      delivery_end:selectedDemand?.delivery_end??new Date(Date.parse(closesAt)+((Number(prepTimeMinutes)||35)+Number(windowMinutes))*60000).toISOString(),
       items: items.filter((i) => i.item_name.trim().length > 0),
       tiers: sortedTiers,
     });
@@ -254,8 +256,8 @@ export function CreateOfferPage({
               <div>
                 <p className="text-[#667085]">Budget Band</p>
                 <p className="font-bold text-[#101828]">
-                  {formatInrFromPaise(selectedDemand.min_budget_paise)}–
-                  {formatInrFromPaise(selectedDemand.max_budget_paise)}
+                  {selectedDemand.is_demo?<>{formatInrFromPaise(selectedDemand.min_budget_paise)}–
+                  {formatInrFromPaise(selectedDemand.max_budget_paise)}</>:"Private"}
                 </p>
               </div>
               <div>
@@ -325,13 +327,13 @@ export function CreateOfferPage({
               onChange={(e) => setPrepTimeMinutes(e.target.value)}
             />
             <Input
-              label="Closes In (hours)"
+              label="Closes in minutes (min 0.5)"
               type="number"
               value={closesInHours}
               onChange={(e) => setClosesInHours(e.target.value)}
             />
-            <label className="text-sm">Collection point<select className="block rounded-xl border p-2" value={collection?.id??""} onChange={e=>setPoint(e.target.value)}>{points.data?.map(c=><option value={c.id} key={c.id}>{c.name}</option>)}</select></label>
-            <Input label="Delivery window after prep (mins)" type="number" value={windowMinutes} onChange={e=>setWindow(e.target.value)}/>
+            <label className="text-sm">Collection point<select disabled={!!selectedDemand?.delivery_start} className="block rounded-xl border p-2" value={collection?.id??""} onChange={e=>setPoint(e.target.value)}>{points.data?.map(c=><option value={c.id} key={c.id}>{c.name}</option>)}</select></label>
+            {selectedDemand?.delivery_start?<span>{selectedDemand.delivery_slot_label}</span>:<Input label="Delivery window after prep (mins)" type="number" value={windowMinutes} onChange={e=>setWindow(e.target.value)}/>}
           </div>
 
           <div className="space-y-2">
@@ -643,7 +645,7 @@ export function CreateOfferPage({
                 <strong>Max Capacity:</strong> {capacityNum} meals
               </p>
               <p>
-                <strong>Prep Time:</strong> {prepTimeMinutes} mins · {collection?.name} · {windowMinutes} min delivery window
+                <strong>Prep Time:</strong> {prepTimeMinutes} mins · {collection?.name} · {selectedDemand?.delivery_slot_label||windowMinutes+" min delivery window"}
               </p>
             </div>
             <div className="flex flex-wrap gap-2 pt-1">
