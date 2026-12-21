@@ -39,6 +39,7 @@ services:
       - ./database:/app/database
       - ./tests:/app/tests
       - ./alembic.ini:/app/alembic.ini:ro
+      - ./pytest.ini:/app/pytest.ini:ro
     command: uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
     depends_on:
       postgres:
