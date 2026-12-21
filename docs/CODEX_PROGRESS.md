@@ -18,3 +18,5 @@ Shared changes register routers and ORM mappings, permit Idempotency-Key, guard 
 PASSED PostgreSQL, frontend typecheck, lint, Vitest, production build, fresh migrations, Docker config and headless Edge rehearsal. Lint has three existing Fast Refresh warnings, the JS bundle exceeds 500 kB and pytest reports a Starlette dependency deprecation. See [test details](TESTING.md).
 
 BLOCKED live demand integration and official MCP access. PENDING hosted auth, real provider review, multi-offer scheduling, operational scale testing and model validation on observed demand. No real transactions or deployment. Next review CI and agree the demand mapping with Member 1.
+
+[Draft PR #3](https://github.com/Harsh746-bit/ReverseMenu/pull/3) targets develop. [Both Actions jobs](https://github.com/Harsh746-bit/ReverseMenu/actions/runs/50759558767) PASSED on b15c84d. [Implementation report](IMPLEMENTATION_REPORT.md) includes the file manifest and remaining work. REQUIRES REVIEW by Harsh.
