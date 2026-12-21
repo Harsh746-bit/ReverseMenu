@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
 
 class OfferItemInput(BaseModel):
@@ -35,13 +35,18 @@ class OfferCreateRequest(BaseModel):
     maximum_capacity: int = Field(ge=1, le=5000)
     minimum_quantity: int = Field(default=10, ge=1, le=5000)
     prep_time_minutes: int = Field(default=35, ge=5, le=240)
-    closes_at: datetime
+    closes_at: AwareDatetime
+    collection_point_id: int | None = None
+    delivery_start: AwareDatetime | None = None
+    delivery_end: AwareDatetime | None = None
     items: list[OfferItemInput] = Field(min_length=1)
     tiers: list[PriceTierInput] = Field(min_length=1)
 
     @model_validator(mode="after")
     def validate_tiers_and_capacity(self) -> "OfferCreateRequest":
         sorted_tiers = sorted(self.tiers, key=lambda t: t.minimum_quantity)
+        if sorted_tiers != self.tiers or sorted_tiers[0].minimum_quantity != self.minimum_quantity:
+            raise ValueError("Tiers must start at the offer minimum and increase.")
         seen_quantities: set[int] = set()
         for idx, tier in enumerate(sorted_tiers):
             if tier.minimum_quantity in seen_quantities:
@@ -61,7 +66,7 @@ class OfferUpdateRequest(BaseModel):
     description: str | None = Field(default=None, max_length=1000)
     maximum_capacity: int | None = Field(default=None, ge=1, le=5000)
     prep_time_minutes: int | None = Field(default=None, ge=5, le=240)
-    closes_at: datetime | None = None
+    closes_at: AwareDatetime | None = None
     status: Literal["DRAFT", "OPEN", "CANCELLED"] | None = None
     tiers: list[PriceTierInput] | None = None
 
@@ -80,6 +85,9 @@ class OfferOut(BaseModel):
     minimum_quantity: int
     prep_time_minutes: int
     closes_at: datetime
+    collection_point_id: int | None = None
+    delivery_start: datetime | None = None
+    delivery_end: datetime | None = None
     status: str
     version: int
     is_demo: bool

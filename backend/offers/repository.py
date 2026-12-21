@@ -30,6 +30,9 @@ def create_offer_with_children(
             status="PENDING",
         )
     )
+    from backend.notifications.events import emit
+
+    emit(db, offer, "offer.created")
     db.commit()
     db.refresh(offer)
     return offer
@@ -45,7 +48,7 @@ def list_offers(
     campus_id: int | None = None,
     restaurant_profile_id: int | None = None,
 ) -> list[RestaurantOffer]:
-    stmt = select(RestaurantOffer)
+    stmt = select(RestaurantOffer).where(RestaurantOffer.scenario.is_(None))
     if demand_cluster_id is not None:
         stmt = stmt.where(RestaurantOffer.demand_cluster_id == demand_cluster_id)
     if campus_id is not None:

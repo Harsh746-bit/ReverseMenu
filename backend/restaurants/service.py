@@ -58,6 +58,11 @@ def update_my_restaurant_profile(
         profile.maximum_capacity = payload.maximum_capacity
     if payload.is_available is not None:
         profile.is_available = payload.is_available
+    from backend.pricing.service import snapshot,locked
+    from backend.offers.models import RestaurantOffer
+    db.flush()
+    for oid in db.scalars(select(RestaurantOffer.id).filter_by(restaurant_profile_id=profile.id,status="OPEN").order_by(RestaurantOffer.id)).all():
+        snapshot(db,locked(db,oid))
     db.commit()
     db.refresh(profile)
     return _to_profile_data(profile, user)
