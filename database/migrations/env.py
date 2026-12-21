@@ -13,6 +13,8 @@ import backend.core.models  # noqa: F401
 import backend.authentication.models  # noqa: F401
 import backend.students.models  # noqa: F401
 import backend.restaurants.models  # noqa: F401
+import backend.offers.models  # noqa: F401
+import backend.forecasting.models  # noqa: F401
 import backend.deliveries.models  # noqa: F401
 import backend.admin.models  # noqa: F401
 

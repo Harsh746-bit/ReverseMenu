@@ -21,7 +21,7 @@ export function AppRoutes() {
       </Route>
 
       <Route element={<ProtectedRoute allowedRoles={["RESTAURANT"]} />}>
-        <Route path="/restaurant" element={<RestaurantDashboard />} />
+        <Route path="/restaurant/*" element={<RestaurantDashboard />} />
       </Route>
 
       <Route element={<ProtectedRoute allowedRoles={["ADMIN"]} />}>
