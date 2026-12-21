@@ -54,3 +54,22 @@ def test_expiry(db_session):
     row.expires_at = utcnow() - timedelta(seconds=1)
     assert snapshot(db, o)["eligible_meals"] == 0
     assert row.status == "EXPIRED"
+
+
+def test_settlement_uses_locked_policy(db_session, monkeypatch):
+    from backend.core.config import get_settings
+    from backend.orders.router import public_terms
+
+    cfg = get_settings()
+    db = db_session
+    o = seed(db, "policy")
+    add(db, o, 1, 10900, 10)
+    db.commit()
+    b = close(db, o.id, demo_clock=True)
+    assert "simulation_policy" not in public_terms(b)
+    expected = (10900 - cfg.SIM_FEE - cfg.SIM_DELIVERY - cfg.SIM_TAX - cfg.SIM_VARIABLE_COST) * 10
+    transact(db, o, orders(db, o.id)[0], "capture", "paid")
+    advance(db, o, b, "DELIVERED", "delivery.completed")
+    monkeypatch.setattr(cfg, "SIM_FEE", 0)
+    monkeypatch.setattr(cfg, "SIM_VARIABLE_COST", 0)
+    assert settle(db, o).contribution == expected

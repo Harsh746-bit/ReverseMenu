@@ -1,7 +1,7 @@
 """Explicit projections. Never serialize accounts, commitments or OTP records wholesale."""
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import select
+from sqlalchemy import select, func
 from backend.admin.demo import enabled
 from backend.admin.models import AuditLog
 from backend.authentication.models import User
@@ -88,6 +88,7 @@ def operations(user=admin, db=Depends(get_db)):
             gross_paise=sum(b.price * b.quantity for b in confirmed if b.id in ids),
         )
 
+    active_ids = [o.id for o in current]
     metrics = {
         "Registered students": len(students),
         "Restaurants": len(restaurants),
@@ -96,8 +97,12 @@ def operations(user=admin, db=Depends(get_db)):
         "Active partners": sum(r.is_available and r.verification_status == "VERIFIED" for r in restaurants),
         "Demo demands": len(demands),
         "Active offers": len(current),
-        "Eligible commitments": sum(
-            c.status == "ELIGIBLE" and c.offer_id in {o.id for o in current} for c in rows(Commitment)
+        "Eligible commitments": db.scalar(
+            select(func.count(Commitment.id)).where(
+                Commitment.status == "ELIGIBLE",
+                Commitment.offer_id.in_(active_ids),
+                Commitment.expires_at > utcnow(),
+            )
         ),
         "Confirmed meals": sum(b.quantity for b in confirmed),
         "Gross order value": sum(b.quantity * b.price for b in confirmed),
@@ -108,7 +113,8 @@ def operations(user=admin, db=Depends(get_db)):
         "Refunds": sum(p.refunded for p in payments),
     }
     quotes = {}
-    for q in rows(Quote):
+    latest_quotes = select(Quote).distinct(Quote.offer_id).order_by(Quote.offer_id, Quote.version.desc())
+    for q in db.scalars(latest_quotes):
         if q.offer_id in offers:
             quotes.setdefault(q.offer_id, dict(q.snapshot, version=q.version))
     for o in current:

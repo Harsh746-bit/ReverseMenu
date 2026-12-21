@@ -16,12 +16,14 @@ def sweep():
             Commitment.status.in_(ACTIVE), Commitment.expires_at <= utcnow()
         )
         ids = db.scalars(
-            select(Offer.id).where(
+            select(Offer.id)
+            .where(
                 Offer.scenario.is_(None),
                 Offer.status == "OPEN",
                 Offer.delivery_start.is_not(None),
                 (Offer.closes_at <= utcnow()) | Offer.id.in_(expiring),
             )
+            .order_by(Offer.closes_at, Offer.id)
         ).all()
     for oid in ids:
         try:

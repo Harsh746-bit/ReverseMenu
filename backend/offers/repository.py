@@ -32,7 +32,11 @@ def create_offer_with_children(
     )
     from backend.notifications.events import emit
 
+    from backend.pricing.service import locked, snapshot
+
     emit(db, offer, "offer.created")
+    db.flush()
+    snapshot(db, locked(db, offer.id))
     db.commit()
     db.refresh(offer)
     return offer

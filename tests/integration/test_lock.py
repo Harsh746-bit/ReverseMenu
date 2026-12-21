@@ -65,3 +65,51 @@ def test_minimum(db_session):
     db_session.commit()
     assert close(db_session, o.id, demo_clock=True).status == "MINIMUM_NOT_REACHED"
     assert orders(db_session, o.id) == []
+
+
+def test_concurrent_offers_share_one_kitchen(db_session):
+    from datetime import timedelta
+    from queue import Queue
+
+    db = db_session
+    ids = Queue()
+    for name in ("shared-a", "shared-b"):
+        o = seed(db, name)
+        o.scenario = None
+        o.closes_at = utcnow() - timedelta(minutes=1)
+        add(db, o, 1, 8400, 40)
+        ids.put(o.id)
+    db.commit()
+
+    def lock_one(other):
+        batch = close(other, ids.get_nowait())
+        return batch.id, batch.quantity
+
+    results = parallel(db, lock_one)
+    assert sorted(q for _, q in results) == [0, 40]
+    winner = locked(db, next(i for i, q in results if q))
+    transact(db, winner, orders(db, winner.id)[0], "release", "release-slot")
+    assert snapshot(db, winner)["status"] == "CANCELLED"
+    db.commit()
+
+
+def test_adjacent_windows_and_release(db_session):
+    from datetime import timedelta
+
+    db = db_session
+    a = seed(db, "window-a")
+    b = seed(db, "window-b")
+    a.scenario = b.scenario = None
+    a.closes_at = utcnow()
+    b.closes_at = a.delivery_end
+    b.delivery_start = b.closes_at + timedelta(hours=1)
+    b.delivery_end = b.delivery_start + timedelta(hours=1)
+    add(db, a, 1, 8400, 40)
+    add(db, b, 1, 8400, 40)
+    db.commit()
+    close(db, a.id)
+    assert snapshot(db, b)["eligible_meals"] == 40
+    b.closes_at -= timedelta(minutes=1)
+    assert snapshot(db, b)["eligible_meals"] == 0
+    transact(db, a, orders(db, a.id)[0], "release", "restore")
+    assert snapshot(db, b)["eligible_meals"] == 40

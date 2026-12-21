@@ -5,7 +5,7 @@ from sqlalchemy import select
 from backend.orders.models import Batch, Order, Payment, Ledger, Refund, Settlement
 from backend.commitments.models import Commitment
 from backend.orders.service import orders, transition, advance, kitchen
-from backend.pricing.service import check
+from backend.pricing.service import check, refresh_neighbors, record, snapshot
 from backend.notifications.events import emit
 from backend.core.config import get_settings
 
@@ -61,6 +61,11 @@ def transact(db, o, row, kind, key, amount=None):
                 payment(db, other).status = "RELEASED"
                 db.get(Commitment, other.commitment_id).status = "CANCELLED"
             advance(db, o, b, "CANCELLED", "batch.cancelled")
+            o.status = "CANCELLED"
+            frozen = snapshot(db, o)
+            frozen.pop("version")
+            record(db, o, dict(frozen, status="CANCELLED", eligible_meals=0, available_capacity=0))
+            refresh_neighbors(db, o)
             event = "payment.released"
         else:
             p.status = "CAPTURED" if kind == "capture" else "FAILED"
@@ -94,15 +99,20 @@ def settle(db, o):
         return prev
     check(b and b.status == "DELIVERED", "Deliver all trips before settlement.")
     cfg = get_settings()
+    # Batches locked before policy snapshots retain the previous fallback.
+    policy = b.terms.get(
+        "simulation_policy",
+        dict(fee=cfg.SIM_FEE, delivery=cfg.SIM_DELIVERY, tax=cfg.SIM_TAX, cost=cfg.SIM_VARIABLE_COST),
+    )
     gross = b.price * b.quantity
     net = gross - sum(payment(db, r).refunded for r in orders(db, b.id))
-    deductions = cfg.SIM_FEE + cfg.SIM_DELIVERY + cfg.SIM_TAX
+    deductions = policy["fee"] + policy["delivery"] + policy["tax"]
     payout = max(0, net - deductions * b.quantity)
     s = Settlement(
         batch_id=b.id,
         gross=gross,
         payout=payout,
-        contribution=payout - cfg.SIM_VARIABLE_COST * b.quantity,
+        contribution=payout - policy["cost"] * b.quantity,
         savings=(b.terms["reference"] - b.price) * b.quantity,
     )
     db.add(s)

@@ -1,5 +1,7 @@
 # ReverseMenu implementation report
 
+Historical baseline at 7f33ffc. See [autonomous progress](AUTONOMOUS_PROGRESS.md) for subsequent changes.
+
 ## Repository and ownership
 
 The initial branch feature/pricing-engine, its remote and origin/develop all pointed to e7b0b58. Restaurant PR #2 had merged. Foundation included authentication, four role routes, PostgreSQL, a synthetic restaurant inbox, tiered offers, provisional kitchen records and mock diagnostics. Tracked files were clean. The pre-existing untracked frontend/.vite was excluded. Harsh's dependent work stays on one feature branch. No student-owned module was changed.

@@ -25,13 +25,13 @@ type PrivateCommitment = Omit<Join,"required_items"> & {
 }
 interface Quote {
  offer_id:number; version:number; status:string; current_unit_price_paise:number|null
- eligible_meals:number; waiting_meals:number; maximum_capacity:number
+ eligible_meals:number; waiting_meals:number; maximum_capacity:number; available_capacity?:number
  next_threshold:number|null; next_unit_price_paise:number|null
  additional_eligible_meals_needed:number|null
 }
 ```
 
-Only show open, unexpired offers with a collection point and compatible meal and window. GET /pricing/201 returns an aggregate. Null price means pending or unavailable. Do not substitute zero. Use the offer version from /offers for authorization, not the pricing version.
+Only show open, unexpired offers with a collection point and compatible meal and window. GET /pricing/201 returns an aggregate. Check status OPEN before joining. CAPACITY_UNAVAILABLE means locked orders leave insufficient kitchen capacity. available_capacity is the effective offer ceiling after other reservations. Older snapshots can omit it. Null price means pending or unavailable. Do not substitute zero. Use the offer version from /offers for authorization, not the pricing version.
 
 ```json
 {"success":true,"message":"Request completed","data":{"offer_id":201,"status":"OPEN","current_unit_price_paise":8400,"eligible_meals":43,"waiting_meals":6,"maximum_capacity":60,"next_threshold":50,"next_unit_price_paise":7900,"additional_eligible_meals_needed":1,"version":8}}

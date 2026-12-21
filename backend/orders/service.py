@@ -1,8 +1,9 @@
 from sqlalchemy import select
+from backend.core.config import get_settings
 from backend.notifications.events import emit
 from backend.offers.models import KitchenBatch, utcnow
 from backend.orders.models import Batch, Order, History, Item, Payment
-from backend.pricing.service import active, check, locked, snapshot, record, route
+from backend.pricing.service import active, check, locked, snapshot, record, route, refresh_neighbors
 
 
 def orders(db, bid):
@@ -37,11 +38,15 @@ def close(db, oid, *, demo_clock=False):
     )
     q = snapshot(db, o, closing=True)
     price = q["current_unit_price_paise"]
-    if price and not demo_clock and utcnow()>=o.delivery_end:
-        price=None
-        q.update(current_unit_price_paise=None,eligible_meals=0)
+    if price and not demo_clock and utcnow() >= o.delivery_end:
+        price = None
+        q.update(current_unit_price_paise=None, eligible_meals=0)
     cp = route(db, o)
+    cfg = get_settings()
     terms = {
+        "simulation_policy": dict(
+            fee=cfg.SIM_FEE, delivery=cfg.SIM_DELIVERY, tax=cfg.SIM_TAX, cost=cfg.SIM_VARIABLE_COST
+        ),
         "title": o.title,
         "reference": o.reference_price_paise,
         "version": o.version,
@@ -98,5 +103,7 @@ def close(db, oid, *, demo_clock=False):
             additional_eligible_meals_needed=None,
         ),
     )
+    if price:
+        refresh_neighbors(db, o)
     emit(db, o, "batch.locked" if price else "batch.cancelled", users=[c.student_id for c in participants])
     return b

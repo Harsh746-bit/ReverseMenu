@@ -20,7 +20,8 @@ def locked(db, oid):
     rid = db.scalar(select(RestaurantOffer.restaurant_profile_id).where(RestaurantOffer.id == oid))
     if not rid:
         raise NotFoundError()
-    db.scalar(select(RestaurantProfile.id).where(RestaurantProfile.id == rid).with_for_update())
+    # FOR NO KEY UPDATE serializes writers but permits concurrent foreign-key checks.
+    db.scalar(select(RestaurantProfile.id).where(RestaurantProfile.id == rid).with_for_update(key_share=True))
     db.scalar(select(RestaurantOffer.id).where(RestaurantOffer.id == oid).with_for_update())
     return db.get(RestaurantOffer, oid, populate_existing=True)
 
@@ -37,7 +38,7 @@ def valid(db, o):
         and r.is_available
         and r.user.is_active
         and r.verification_status == "VERIFIED"
-        and o.maximum_capacity <= r.maximum_capacity
+        and r.maximum_capacity > 0
         and o.items
         and o.delivery_start
         and o.delivery_end
@@ -68,6 +69,51 @@ def record(db, o, data):
     return result
 
 
+def overlapping(o):
+    # Half-open kitchen reservation from cutoff through the end of delivery.
+    return (
+        RestaurantOffer.restaurant_profile_id == o.restaurant_profile_id,
+        RestaurantOffer.id != o.id,
+        RestaurantOffer.scenario.is_(None),
+        RestaurantOffer.is_demo == o.is_demo,
+        RestaurantOffer.closes_at < o.delivery_end,
+        RestaurantOffer.delivery_end > o.closes_at,
+    )
+
+
+def remaining_capacity(db, o):
+    """The caller holds the profile lock. Count peak simultaneous reservations."""
+    limit = o.restaurant_profile.maximum_capacity
+    if o.scenario or not o.delivery_end:
+        return min(limit, o.maximum_capacity)
+    reservations = db.execute(
+        select(RestaurantOffer.closes_at, RestaurantOffer.delivery_end, Batch.quantity)
+        .join(Batch, Batch.id == RestaurantOffer.id)
+        .where(*overlapping(o), Batch.status.not_in(("CANCELLED", "MINIMUM_NOT_REACHED")))
+    )
+    changes = []
+    for start, end, meals in reservations:
+        changes.extend([(max(o.closes_at, start), meals), (min(o.delivery_end, end), -meals)])
+    peak = used = 0
+    for _, delta in sorted(changes):
+        used += delta
+        peak = max(peak, used)
+    return max(0, min(o.maximum_capacity, limit - peak))
+
+
+def refresh_neighbors(db, o):
+    if o.scenario or not o.delivery_end:
+        return
+    db.flush()
+    ids = db.scalars(
+        select(RestaurantOffer.id)
+        .where(*overlapping(o), RestaurantOffer.status == "OPEN")
+        .order_by(RestaurantOffer.id)
+    ).all()
+    for oid in ids:
+        snapshot(db, locked(db, oid))
+
+
 def snapshot(db, o, closing=False):
     db.flush()
     if db.get(Batch, o.id):
@@ -85,8 +131,9 @@ def snapshot(db, o, closing=False):
         else:
             rows.append(c)
     tiers = [(t.minimum_quantity, t.unit_price_paise) for t in o.tiers]
+    remaining = remaining_capacity(db, o) if enabled else 0
     try:
-        result = allocate(tiers, o.maximum_capacity, rows if enabled else [])
+        result = allocate(tiers, o.maximum_capacity, rows if enabled else [], remaining=remaining)
     except ValueError as exc:
         raise AppException("INVALID_TIERS", str(exc)) from exc
     for c in rows:
@@ -103,7 +150,10 @@ def snapshot(db, o, closing=False):
             c.status = status
             emit(db, o, "commitment.updated", users=[c.student_id], public=False)
     state = "OPEN" if enabled else ("CLOSED" if now >= deadline else "UNAVAILABLE")
+    if enabled and remaining < tiers[0][0]:
+        state = "CAPACITY_UNAVAILABLE"
     data = dict(
+        available_capacity=remaining,
         offer_id=o.id,
         status=state,
         current_unit_price_paise=result.price,

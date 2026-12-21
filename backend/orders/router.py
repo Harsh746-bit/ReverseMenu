@@ -26,6 +26,10 @@ student = Depends(require_roles(R.STUDENT))
 csrf = [Depends(verify_csrf)]
 
 
+def public_terms(b):
+    return {k: v for k, v in b.terms.items() if k != "simulation_policy"}
+
+
 def detail(db, row):
     b = db.get(Batch, row.batch_id)
     p = payment(db, row)
@@ -39,7 +43,7 @@ def detail(db, row):
         simulation=True,
         payment=p.status,
         refunded_paise=p.refunded,
-        terms=b.terms,
+        terms=public_terms(b),
         kitchen=k.status,
         history=list(db.scalars(select(History.status).filter_by(order_id=row.id).order_by(History.id))),
         trips=[
@@ -84,7 +88,10 @@ def batch(bid: int, user=Depends(require_roles(R.ADMIN, R.RESTAURANT, R.STUDENT)
         and not db.scalar(select(Order.id).filter_by(student_id=user.id, batch_id=bid))
     ):
         raise NotFoundError()
-    return response(data=db.get(Batch, bid) or dict(id=bid, status=o.status))
+    b = db.get(Batch, bid)
+    if not b:
+        return response(data=dict(id=bid, status=o.status))
+    return response(data={**jsonable_encoder(b), "terms": public_terms(b)})
 
 
 @router.post("/batches/{bid}/lock", dependencies=csrf)

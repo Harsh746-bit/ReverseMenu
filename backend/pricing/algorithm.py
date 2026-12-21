@@ -13,7 +13,7 @@ class Allocation:
     needed: int | None
 
 
-def allocate(tiers, capacity, rows):
+def allocate(tiers, capacity, rows, *, remaining=None):
     previous, last_price = 0, None
     if not tiers:
         raise ValueError("At least one tier is required.")
@@ -22,11 +22,14 @@ def allocate(tiers, capacity, rows):
             raise ValueError("Check tier quantities, capacity and decreasing prices.")
         previous, last_price = qty, price
 
+    available = capacity if remaining is None else min(capacity, max(0, remaining))
     goal = (None, None, None)
     for threshold, price in reversed(tiers):
+        if threshold > available:
+            continue
         selected, meals = set(), 0
         for row in rows:
-            if row.max_unit_price_paise >= price and 0 < row.quantity <= capacity - meals:
+            if row.max_unit_price_paise >= price and 0 < row.quantity <= available - meals:
                 selected.add(row.id)
                 meals += row.quantity
         if meals >= threshold:

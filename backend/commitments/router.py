@@ -76,6 +76,10 @@ def apply(db, o, c, p, user):
     db.add(c)
     q = snapshot(db, o)
     check(
+        q["status"] == "OPEN" and p.quantity <= q["available_capacity"],
+        "Insufficient scheduled kitchen capacity.",
+    )
+    check(
         p.allow_conditional
         or p.max_unit_price_paise >= (q["current_unit_price_paise"] or o.tiers[0].unit_price_paise),
         "Enable conditional participation to wait for a lower price.",
