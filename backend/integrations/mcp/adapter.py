@@ -76,7 +76,26 @@ class SwiggyMCPAdapter:
 
     def invoke_tool(self, tool_name: str, arguments: dict[str, Any] | None = None) -> MCPInvocationResult:
         if self._config.mode == "mock":
-            return self._mock_provider.invoke_tool(tool_name, arguments)
+            import logging
+
+            allowed = {t.name: t for t in self._mock_provider.discover_tools()}
+            descriptor = allowed.get(tool_name)
+            logging.getLogger("reversemenu.mcp").info("Mock request recognized=%s", bool(descriptor))
+            if not descriptor or arguments:
+                return MCPInvocationResult(
+                    tool_name=tool_name,
+                    is_mock=True,
+                    success=False,
+                    payload={"error": "Unsupported tool or arguments"},
+                )
+            result = self._mock_provider.invoke_tool(tool_name, arguments)
+            if (
+                not result.is_mock
+                or result.payload.get("mode") != "mock"
+                or not isinstance(result.payload.get("message"), str)
+            ):
+                raise MCPException("Invalid mock response")
+            return result
         if self._config.mode == "disabled":
             return MCPInvocationResult(
                 tool_name=tool_name,

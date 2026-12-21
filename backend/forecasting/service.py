@@ -44,31 +44,28 @@ def get_restaurant_forecast(db: Session, user: User) -> ForecastSummaryData:
             points=points,
         )
 
-    # Return clearly labelled synthetic 7-day baseline forecast when no historical rows exist
+    from backend.forecasting.report import benchmark
+
+    report = benchmark()
     today = date.today()
-    baseline = [
-        (46, 38, 0.86),
-        (52, 41, 0.88),
-        (49, 40, 0.84),
-        (55, 44, 0.87),
-        (58, 45, 0.89),
-        (36, 32, 0.78),
-        (42, 35, 0.81),
-    ]
-    points = [
-        ForecastPoint(
-            forecast_date=today + timedelta(days=offset),
-            meal_window="Dinner",
-            predicted_meals=pred,
-            historical_avg_meals=hist,
-            confidence_score=conf,
-            is_demo=True,
+    points = []
+    for offset in range(7):
+        day = today + timedelta(days=offset)
+        row = report["week"][day.weekday()]
+        points.append(
+            ForecastPoint(
+                forecast_date=day,
+                meal_window=row["peak"],
+                predicted_meals=row["meals"],
+                historical_avg_meals=row["average"],
+                confidence_score=None,
+                is_demo=True,
+            )
         )
-        for offset, (pred, hist, conf) in enumerate(baseline)
-    ]
     return ForecastSummaryData(
         restaurant_name=profile.restaurant_name,
         campus_name=campus_name,
-        is_demo=True,
         points=points,
+        is_demo=True,
+        benchmark=report,
     )

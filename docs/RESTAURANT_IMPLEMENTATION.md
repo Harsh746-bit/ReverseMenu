@@ -1,7 +1,7 @@
 # Restaurant & Marketplace Implementation Report (Phase 03B)
 
 > **Branch:** `feature/restaurant`  
-> **Owner:** Harsh Bhanarkar (Member 2 scope: `frontend/src/restaurant/`, `backend/restaurants/`, `backend/offers/`, `backend/forecasting/`, `tests/restaurant/`)
+> **Owner:** Harsh Bhanarkar (Harsh scope: `frontend/src/restaurant/`, `backend/restaurants/`, `backend/offers/`, `backend/forecasting/`, `tests/restaurant/`)
 
 ## 1. Phase 03B Visual Polish & Marketplace Consistency
 - **Realistic Indian Food Photography (`frontend/src/restaurant/assets/food/`):** Replaced abstract SVG plates with 13 locally bundled, watermark-free WebP food photographs (`maharaja-veg-thali.webp`, `paneer-thali.webp`, `north-indian-dinner.webp`, `chicken-biryani.webp`, `veg-biryani.webp`, `rajma-chawal.webp`, `pav-bhaji.webp`, `masala-dosa.webp`, `poha.webp`, `upma.webp`, `paneer-rice-bowl.webp`, `sandwiches.webp`, `jain-meals.webp`) + `MANIFEST.md` and `FALLBACK_DISH_IMAGE`.

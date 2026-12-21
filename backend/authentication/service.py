@@ -71,7 +71,7 @@ def authenticate_and_create_session(
         db.commit()
         raise AuthenticationError("Invalid email or password", code="INVALID_CREDENTIALS")
 
-    if not user.is_active:
+    if not user.is_active or (user.is_demo and not get_settings().DEMO_ACCOUNTS_ENABLED):
         raise AuthenticationError("Account is disabled", code="ACCOUNT_DISABLED")
 
     # Upgrade password hash parameters transparently if needed
@@ -138,7 +138,7 @@ def validate_session_token(db: DbSession, raw_token: str | None) -> tuple[User, 
         db.commit()
         raise AuthenticationError("Session has expired. Please sign in again.", code="SESSION_EXPIRED")
 
-    if not session.user.is_active:
+    if not session.user.is_active or (session.user.is_demo and not settings.DEMO_ACCOUNTS_ENABLED):
         revoke_session(db, session)
         db.commit()
         raise AuthenticationError("Account is disabled", code="ACCOUNT_DISABLED")

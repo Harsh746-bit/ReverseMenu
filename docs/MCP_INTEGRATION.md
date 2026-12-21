@@ -26,3 +26,7 @@
 2. Set `MCP_MODE=live`, `MCP_SERVER_URL=...`, and `MCP_API_KEY=...` in `.env` (never commit `.env`).
 3. Implement tool discovery and schema validation inside `MCPClient` (`backend/integrations/mcp/client.py`).
 4. Keep dynamic pricing, conditional commitments, and batch locking inside ReverseMenu's own database transactions.
+
+## Current integration boundary
+
+Mock discovery exposes only the existing empty-object ping schema. The adapter rejects unknown tools and extra arguments, validates the mock marker and message and logs recognition without arguments. Disabled mode advertises no capabilities. A configured HTTP health probe requires a successful status and respects the configured timeout. Reachability alone does not establish protocol authorization. Live calls remain blocked. Obtain reviewed competition transport, approved discovery and response schemas, authentication requirements, nontransactional allowlist and sandbox credentials before adding any call. No external order or checkout path exists.

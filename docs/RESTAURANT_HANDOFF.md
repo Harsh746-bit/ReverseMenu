@@ -12,7 +12,7 @@
 
 ## Remaining Integration Dependencies
 - **Member 1:** Replace `build_demo_campus_demands()` in `backend/restaurants/service.py` with live anonymized `demand_clusters` queries.
-- **Member 3:** On `POST /api/v1/batches/{id}/lock`, set `RestaurantOffer.status = "LOCKED"`, populate `KitchenBatch.locked_quantity`, and enforce single-seat allocation without duplicates.
+- **Harsh** has integrated the transactional lock. Payment confirmation sets kitchen quantity and verified rider collection completes handover.
 
 ## Member 1 Modules Untouched
 `frontend/src/student/`, `backend/students/`, `backend/demands/`, `backend/recommendations/`, and `tests/student/` were not modified.

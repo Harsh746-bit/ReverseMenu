@@ -1,6 +1,6 @@
 # ReverseMenu — Development Setup Guide (Windows PowerShell)
 
-Follow these steps on **any of the three team laptops** to clone, configure, and run ReverseMenu using Docker Desktop.
+Follow these steps on **either team laptop** to clone, configure, and run ReverseMenu using Docker Desktop.
 
 ## Prerequisites
 
@@ -22,10 +22,9 @@ git branch -a
 # Run ONLY your own line once:
 # Member 1:
 git switch --no-track -c feature/student-ai origin/develop
-# Member 2:
-git switch --no-track -c feature/restaurant origin/develop
-# Member 3:
-git switch --no-track -c feature/core-mcp origin/develop
+# Harsh
+git switch feature/pricing-engine
+
 ```
 
 ### 3. Initialize `.env` from `.env.example`

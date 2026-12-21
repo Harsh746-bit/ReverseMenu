@@ -1,6 +1,11 @@
 """Business logic for offers, descending price tiers, ranking, and kitchen prep."""
 
+from datetime import timedelta
 from sqlalchemy import select
+from backend.pricing.service import check, locked, snapshot, active
+from backend.notifications.events import emit
+from backend.core.models import CollectionPoint
+from backend.offers.models import utcnow
 from sqlalchemy.orm import Session
 
 from backend.authentication.models import User
@@ -38,7 +43,9 @@ _ALLOWED_KITCHEN_TRANSITIONS: dict[str, set[str]] = {
 def compute_offer_ranking_score(offer: RestaurantOffer) -> float:
     """Rank offers using affordability (35%), rating (25%), reliability (20%), prep (10%), fit (10%)."""
     lowest_price = min((t.unit_price_paise for t in offer.tiers), default=offer.reference_price_paise)
-    affordability = max(0.0, min(1.0, (offer.reference_price_paise - lowest_price) / offer.reference_price_paise + 0.5))
+    affordability = max(
+        0.0, min(1.0, (offer.reference_price_paise - lowest_price) / offer.reference_price_paise + 0.5)
+    )
     demo_rating = 0.88  # Clearly labelled demo rating in Phase 02
     demo_reliability = 0.90
     prep_score = max(0.2, min(1.0, 1.0 - (offer.prep_time_minutes - 15) / 120.0))
@@ -68,6 +75,9 @@ def _to_offer_out(offer: RestaurantOffer) -> OfferOut:
         minimum_quantity=offer.minimum_quantity,
         prep_time_minutes=offer.prep_time_minutes,
         closes_at=offer.closes_at,
+        collection_point_id=offer.collection_point_id,
+        delivery_start=offer.delivery_start,
+        delivery_end=offer.delivery_end,
         status=offer.status,
         version=offer.version,
         is_demo=offer.is_demo,
@@ -107,7 +117,26 @@ def create_offer(db: Session, user: User, payload: OfferCreateRequest) -> OfferO
             status_code=400,
         )
 
+    points = select(CollectionPoint).filter_by(campus_id=campus.id, is_active=True)
+    if payload.collection_point_id:
+        points = points.filter_by(id=payload.collection_point_id)
+    point = db.scalar(points.order_by(CollectionPoint.id))
+    earliest = payload.closes_at + timedelta(minutes=payload.prep_time_minutes)
+    start = payload.delivery_start or earliest
+    end = payload.delivery_end or start + timedelta(minutes=60)
+    check(
+        profile.verification_status == "VERIFIED"
+        and profile.is_available
+        and point
+        and campus.is_active
+        and utcnow() < payload.closes_at
+        and earliest <= start < end,
+        "Check availability, deadline, collection point and delivery window.",
+    )
     offer = RestaurantOffer(
+        delivery_start=start,
+        delivery_end=end,
+        collection_point_id=point.id,
         restaurant_profile_id=profile.id,
         campus_id=payload.campus_id,
         demand_cluster_id=payload.demand_cluster_id,
@@ -167,9 +196,7 @@ def get_offer_detail(db: Session, offer_id: int) -> OfferOut:
 
 def update_offer(db: Session, user: User, offer_id: int, payload: OfferUpdateRequest) -> OfferOut:
     profile = get_restaurant_profile_by_user(db, user)
-    offer = get_offer_by_id(db, offer_id)
-    if offer is None:
-        raise NotFoundError("Offer not found")
+    offer = locked(db, offer_id)
     if offer.restaurant_profile_id != profile.id:
         raise AuthorizationError("You do not have permission to modify another restaurant's offer.")
     if offer.status in {"LOCKED", "COMPLETED"}:
@@ -179,6 +206,15 @@ def update_offer(db: Session, user: User, offer_id: int, payload: OfferUpdateReq
             status_code=400,
         )
 
+    check(
+        not offer.scenario and offer.status != "CANCELLED" and offer.closes_at > utcnow(),
+        "Offer closed or managed in the demonstration console.",
+    )
+    snapshot(db, offer)
+    check(
+        not active(db, offer.id) or payload.model_dump(exclude_none=True) == {"status": "CANCELLED"},
+        "Withdraw or cancel existing commitments before changing terms.",
+    )
     if payload.title is not None:
         offer.title = payload.title.strip()
     if payload.description is not None:
@@ -199,6 +235,13 @@ def update_offer(db: Session, user: User, offer_id: int, payload: OfferUpdateReq
         offer.status = payload.status
     if payload.tiers is not None:
         sorted_tiers = sorted(payload.tiers, key=lambda t: t.minimum_quantity)
+        check(
+            sorted_tiers
+            and sorted_tiers == payload.tiers
+            and len({t.minimum_quantity for t in sorted_tiers}) == len(sorted_tiers),
+            "Invalid tier order.",
+        )
+        offer.minimum_quantity = sorted_tiers[0].minimum_quantity
         for idx, tier in enumerate(sorted_tiers):
             if tier.minimum_quantity > offer.maximum_capacity:
                 raise AppException(
@@ -219,7 +262,18 @@ def update_offer(db: Session, user: User, offer_id: int, payload: OfferUpdateReq
                 PriceTier(minimum_quantity=tier.minimum_quantity, unit_price_paise=tier.unit_price_paise)
             )
 
+    check(
+        offer.closes_at > utcnow() and offer.tiers[-1].minimum_quantity <= offer.maximum_capacity,
+        "Invalid closing time or capacity.",
+    )
+    if offer.delivery_start:
+        check(
+            offer.closes_at + timedelta(minutes=offer.prep_time_minutes) <= offer.delivery_start,
+            "Insufficient preparation time.",
+        )
     offer.version += 1
+    snapshot(db, offer)
+    emit(db, offer, "offer.updated")
     db.commit()
     db.refresh(offer)
     return _to_offer_out(offer)
@@ -227,7 +281,7 @@ def update_offer(db: Session, user: User, offer_id: int, payload: OfferUpdateReq
 
 def _to_kitchen_batch_out(batch: KitchenBatch) -> KitchenBatchOut:
     qty = batch.locked_quantity
-    is_confirmed = batch.offer.status == "LOCKED" and qty > 0
+    is_confirmed = batch.offer.status in {"LOCKED", "COMPLETED"} and qty > 0
     prep_items = [
         KitchenPrepItem(
             item_name=item.item_name,
@@ -255,7 +309,7 @@ def _to_kitchen_batch_out(batch: KitchenBatch) -> KitchenBatchOut:
 def list_my_kitchen_batches(db: Session, user: User) -> list[KitchenBatchOut]:
     profile = get_restaurant_profile_by_user(db, user)
     batches = list_kitchen_batches_for_restaurant(db, profile.id)
-    return [_to_kitchen_batch_out(b) for b in batches]
+    return [_to_kitchen_batch_out(b) for b in batches if not (b.offer.scenario or "").startswith("archive-")]
 
 
 def update_kitchen_batch_status(
@@ -268,7 +322,19 @@ def update_kitchen_batch_status(
     if batch.restaurant_profile_id != profile.id:
         raise AuthorizationError("You do not have permission to update another restaurant's kitchen batch.")
 
-    if batch.offer.status != "LOCKED" or batch.locked_quantity <= 0:
+    from backend.orders.models import Batch
+    from backend.orders.service import advance
+
+    o = locked(db, batch.offer_id)
+    db.refresh(batch)
+    b = db.get(Batch, o.id)
+    if (
+        not b
+        or b.status not in {"PAYMENT_CONFIRMED", "PREPARING", "READY_FOR_PICKUP"}
+        or b.quantity != batch.locked_quantity
+        or o.status != "LOCKED"
+        or b.quantity <= 0
+    ):
         raise AppException(
             code="BATCH_NOT_CONFIRMED",
             message=(
@@ -286,6 +352,15 @@ def update_kitchen_batch_status(
             status_code=400,
         )
 
+    if payload.status == "HANDED_OVER":
+        raise AppException("PICKUP_REQUIRED", "The assigned rider must verify pickup.")
+    advance(
+        db,
+        o,
+        b,
+        payload.status,
+        "preparation.started" if payload.status == "PREPARING" else "preparation.completed",
+    )
     batch.status = payload.status
     if payload.notes is not None:
         batch.notes = payload.notes.strip()

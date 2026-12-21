@@ -36,3 +36,9 @@ npm run build
 - [ ] Reloading a dashboard preserves session via `HttpOnly` cookie (`GET /api/v1/auth/me`).
 - [ ] Logging out revokes the session and redirects to `/login`.
 - [ ] Responsive layouts verified at `375px`, `768px`, `1280px`, and `1440px` without horizontal overflow.
+
+## Marketplace verification
+
+Run docker compose exec -T backend python -m pytest -v. PostgreSQL fixtures recreate tables only in a database ending in _test. Never point TEST_DATABASE_URL at valuable data. Check migration replay separately on a fresh database. test_lock.py uses separate connections and a barrier. test_golden.py covers 43 + 6 + 1, withdrawal, relock protection via service tests, simulated capture, preparation, trip planning, handovers and settlement. test_domains.py rehearses sibling HTTPS origins. Frontend tests use Testing Library and Vitest with mocked API responses.
+
+Headless Edge used a separate seeded API and UI on localhost ports 8013 and 5182. The walkthrough used all three partner roles and exercised refresh, sign-out, kitchen, payment, trip and settlement flows. Checked admin, price monitor, simulation, restaurant overview, offers, forecasting, kitchen, finance, delivery, history and settlement layouts at 375×812, 768×1024, 1280×800, 1440×900 and 1920×1080. No page-width overflow or broken loaded images were detected. The rerun logged no unexpected console errors or failed requests. The harness excludes expected unauthenticated session checks, cancelled requests and early socket-close messages. Screenshots remain local under .rmqa. This was a development rehearsal, not a hosted browser test.

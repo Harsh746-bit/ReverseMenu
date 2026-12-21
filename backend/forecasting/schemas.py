@@ -10,7 +10,7 @@ class ForecastPoint(BaseModel):
     meal_window: str
     predicted_meals: int
     historical_avg_meals: int
-    confidence_score: float
+    confidence_score: float | None
     is_demo: bool = True
 
 
@@ -19,3 +19,4 @@ class ForecastSummaryData(BaseModel):
     campus_name: str
     is_demo: bool = True
     points: list[ForecastPoint]
+    benchmark: dict | None = None
