@@ -14,6 +14,13 @@ from backend.core.dependencies import get_db, require_roles, verify_csrf
 from backend.core.exceptions import AuthorizationError
 from backend.core.models import CollectionPoint, Campus
 from backend.core.schemas import SuccessResponse
+from fastapi.encoders import jsonable_encoder
+
+
+def response(data):
+    return SuccessResponse(data=jsonable_encoder(data))
+
+
 from backend.restaurants.models import RestaurantProfile
 from backend.offers.models import RestaurantOffer, PriceTier, OfferItem, KitchenBatch, utcnow
 from backend.orders.models import Batch, Quote, Trip
@@ -190,4 +197,4 @@ def execute(db, p, actor=None):
 def demo(p: Command, user=Depends(require_roles(RoleName.ADMIN)), db=Depends(get_db)):
     result = execute(db, p, user.id)
     db.commit()
-    return SuccessResponse(data=result)
+    return response(data=result)

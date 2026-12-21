@@ -6,6 +6,13 @@ from backend.core.dependencies import get_db, require_roles, verify_csrf
 from backend.core.constants import RoleName as R
 from backend.core.exceptions import NotFoundError
 from backend.core.schemas import SuccessResponse
+from fastapi.encoders import jsonable_encoder
+
+
+def response(data):
+    return SuccessResponse(data=jsonable_encoder(data))
+
+
 from backend.orders.models import Batch, Order, Trip, History
 from backend.orders.service import close, kitchen
 from backend.offers.models import RestaurantOffer
@@ -60,7 +67,7 @@ def history(user=student, db=Depends(get_db)):
 
 @router.get("/orders/{oid}")
 def order(oid: int, user=student, db=Depends(get_db)):
-    return SuccessResponse(data=detail(db, owned(db, user, oid)))
+    return response(data=detail(db, owned(db, user, oid)))
 
 
 @router.get("/batches/{bid}")
@@ -72,14 +79,14 @@ def batch(bid: int, user=Depends(require_roles(R.ADMIN, R.RESTAURANT, R.STUDENT)
         and not db.scalar(select(Order.id).filter_by(student_id=user.id, batch_id=bid))
     ):
         raise NotFoundError()
-    return SuccessResponse(data=db.get(Batch, bid) or dict(id=bid, status=o.status))
+    return response(data=db.get(Batch, bid) or dict(id=bid, status=o.status))
 
 
 @router.post("/batches/{bid}/lock", dependencies=csrf)
 def lock(bid: int, user=admin, db=Depends(get_db)):
     b = close(db, bid)
     db.commit()
-    return SuccessResponse(data=b)
+    return response(data=b)
 
 
 class Simulation(BaseModel):
@@ -97,11 +104,11 @@ def simulate(oid: int, p: Simulation, user=Depends(require_roles(R.ADMIN, R.STUD
     db.refresh(row)
     entry = transact(db, o, row, p.action, p.key, p.amount_paise)
     db.commit()
-    return SuccessResponse(data=entry)
+    return response(data=entry)
 
 
 @router.post("/batches/{bid}/settle", dependencies=csrf)
 def settlement(bid: int, user=admin, db=Depends(get_db)):
     result = settle(db, locked(db, bid))
     db.commit()
-    return SuccessResponse(data=result)
+    return response(data=result)

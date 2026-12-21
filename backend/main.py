@@ -7,6 +7,7 @@ from backend.pricing.router import router as pricing_router
 from backend.commitments.router import router as commitments_router
 from backend.orders.router import router as orders_router
 from backend.admin.demo import router as demo_router
+from backend.admin.operations import router as operations_router
 from backend.admin.router import router as admin_router
 from backend.authentication.router import router as auth_router
 from backend.core.config import get_settings
@@ -15,6 +16,7 @@ from backend.core.logging import configure_logging
 from backend.core.middleware import RequestContextMiddleware
 from backend.core.router import router as core_router
 from backend.core.websocket import ws_router
+from backend.deliveries.trips import router as trips_router
 from backend.deliveries.router import router as deliveries_router
 from backend.integrations.mcp.router import router as mcp_router
 from backend.restaurants.router import router as restaurants_router
@@ -56,7 +58,9 @@ def create_app() -> FastAPI:
     api_v1.include_router(kitchen_router)
     api_v1.include_router(forecasting_router)
     api_v1.include_router(deliveries_router)
+    api_v1.include_router(trips_router)
     api_v1.include_router(admin_router)
+    api_v1.include_router(operations_router)
     api_v1.include_router(demo_router)
     api_v1.include_router(mcp_router)
     api_v1.include_router(ws_router)
