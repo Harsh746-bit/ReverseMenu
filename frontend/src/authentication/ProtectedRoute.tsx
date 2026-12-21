@@ -20,6 +20,7 @@ export function ProtectedRoute({ allowedRoles }: ProtectedRouteProps) {
   }
 
   if (!isAuthenticated || !user) {
+    if(location.pathname==="/student"&&location.search.startsWith("?view=room-"))sessionStorage.setItem("mealInvite",location.search.slice(6))
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 

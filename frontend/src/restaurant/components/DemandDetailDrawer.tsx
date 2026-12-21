@@ -113,8 +113,8 @@ export function DemandDetailDrawer({
             <div>
               <p className="text-xs text-[#667085]">Aggregate Budget Band</p>
               <p className="mt-0.5 font-bold text-[#101828]">
-                {formatInrFromPaise(demand.min_budget_paise)} –{" "}
-                {formatInrFromPaise(demand.max_budget_paise)} / meal
+                {demand.is_demo?<>{formatInrFromPaise(demand.min_budget_paise)} –{" "}
+                {formatInrFromPaise(demand.max_budget_paise)}</>:"Private"} / meal
               </p>
             </div>
           </div>

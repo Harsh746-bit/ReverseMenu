@@ -11,6 +11,7 @@ from backend.core.database import Base
 # Import all ORM models so Base.metadata registers every table.
 import backend.commitments.models
 import backend.orders.models
+import backend.demands.models
 import backend.core.models  # noqa: F401
 import backend.authentication.models  # noqa: F401
 import backend.students.models  # noqa: F401

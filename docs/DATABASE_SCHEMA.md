@@ -17,7 +17,7 @@
 | `audit_logs` | Harsh | Security and system audit trail | `actor_user_id`, `action`, `created_at` indexed |
 | `campuses` | Harsh | Supported college campuses (e.g., MITAOE) | `name` unique |
 | `collection_points` | Harsh | Campus drop-off points (`Hostel Gate`, `Main Gate`, etc.) | FK `campus_id -> campuses.id`, indexed |
-| `student_profiles` | Member 1 / 3 | Campus, collection point, diet, and budget caps in paise | `user_id` unique FK, `monthly_budget_paise >= 0`, `preferred_meal_budget_paise >= 0` |
+| `student_profiles` | Harsh | Campus, collection point, diet, and budget caps in paise | `user_id` unique FK, `monthly_budget_paise >= 0`, `preferred_meal_budget_paise >= 0` |
 | `restaurant_profiles` | Harsh / 3 | Kitchen name, cuisine, address, capacity, availability | `user_id` unique FK, `maximum_capacity > 0` |
 | `delivery_partner_profiles` | Harsh | Vehicle type, carrying capacity, availability | `user_id` unique FK, `maximum_meal_capacity > 0` |
 
@@ -36,22 +36,24 @@ erDiagram
     collection_points ||--o{ student_profiles : preferred_by
 ```
 
-## 4. Planned Tables (Phase 02+ Contracts)
+## 4. Marketplace revisions
 
-### Member 1 (Student & AI)
-- `food_preferences`: `id`, `student_profile_id` (FK), `preferred_cuisines`, `spice_level`, `allergens`, `updated_at`.
-- `demands`: `id`, `student_user_id` (FK `users.id`), `campus_id` (FK), `collection_point_id` (FK), `meal_title`, `raw_prompt`, `dietary_tag`, `max_budget_paise`, `target_window_start`, `target_window_end`, `status` (`OPEN`, `MATCHED`, `EXPIRED`, `CANCELLED`), `created_at`. Index on `(campus_id, status, target_window_start)`.
-- `demand_clusters`: `id`, `campus_id` (FK), `cluster_label`, `total_participants`, `median_budget_paise`, `window_start`, `window_end`, `status`.
-- `demand_participants`: `id`, `cluster_id` (FK), `demand_id` (FK), `student_user_id` (FK), `joined_at`. Unique `(cluster_id, student_user_id)`.
+### Student migration 20261221_0004 and parcel backfill 20261221_0005
 
-### Harsh — Restaurant migration 20261221_0002
+- student_profiles gains hostel and restrictions with backward-compatible defaults.
+- meal_demands holds a single campus, point, diet, window and structured components per cluster.
+- demand_members keys private cap and quantity by cluster and authenticated user. Deleting a membership withdraws interest only.
+- student_bookmarks stores user, target kind and ID.
+- order_parcels stores a unique trip/order pair, allocated quantity, code expiry, attempt count and collection timestamp. The backfill intersects ordered meal ranges for pre-existing trips. Already-arrived riders must renew expired shared codes.
+
+### Harsh â€” Restaurant migration 20261221_0002
 - `restaurant_offers`: `id`, `restaurant_profile_id` (FK), `demand_cluster_id` (nullable external ID), `title`, `description`, `dietary_tag`, `reference_price_paise`, `maximum_capacity`, `minimum_quantity`, `prep_time_minutes`, `closes_at`, `status` (`DRAFT`, `OPEN`, `LOCKED`, `CANCELLED`, `COMPLETED`), `version`.
 - `offer_items`: `id`, `offer_id` (FK), `item_name`, `quantity_per_meal`, `unit`.
 - `price_tiers`: `id`, `offer_id` (FK), `minimum_quantity`, `unit_price_paise`. Unique `(offer_id, minimum_quantity)`, check `unit_price_paise > 0`.
 - `kitchen_batches`: `id`, `offer_id` (FK), `locked_quantity`, `status` (`PENDING`, `PREPARING`, `READY_FOR_PICKUP`, `HANDED_OVER`), `updated_at`.
 - `demand_forecasts`: `id`, `campus_id` (FK), `restaurant_profile_id` (FK), `forecast_date`, `predicted_meals`, `confidence_score`, `is_demo`.
 
-### Harsh — Fulfilment migration 20261221_0003
+### Harsh â€” Fulfilment migration 20261221_0003
 
 - commitments references users and offers. One live student and offer pair and one request key per student and offer. Pricing history is unique by offer and snapshot version.
 - order_batches uses the offer ID as PK. Immutable terms carry meal items, tier schedule, route and delivery window. orders references a unique commitment. order_items and order_status_history reference the order.

@@ -9,6 +9,7 @@ import { AppRoutes } from "@/routes/AppRoutes";
 import { authService } from "@/services/authService";
 import { profileService } from "@/services/profileService";
 
+vi.mock("@/services/market",()=>({useRoom:()=>{},money:(v:number)=>String(v),read:async (path:string)=>path==="/demands"?{rooms:[],offers:[],events:[],saved:[]}:[],useAction:()=>({})}))
 vi.mock("@/services/authService", () => ({
   authService: {
     ensureCsrf: vi.fn().mockResolvedValue("mock-csrf"),

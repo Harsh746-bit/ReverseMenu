@@ -143,7 +143,7 @@ export function OverviewPage({
         <StatCard
           label="Active Demands"
           value={formatIndianNumber(demands.length)}
-          hint="Open demo clusters"
+          hint="Student and demo requests"
           icon={<Flame className="h-4 w-4" />}
         />
         <StatCard
@@ -172,8 +172,8 @@ export function OverviewPage({
         />
         <StatCard
           label="Contribution"
-          value={confirmedMeals > 0 ? `₹${formatIndianNumber(confirmedMeals * 14)}` : "—"}
-          hint={confirmedMeals > 0 ? "Est. before overheads" : "No locked batches yet"}
+          value={batches.some(b=>b.contribution_paise!=null)?formatInrFromPaise(batches.reduce((sum,b)=>sum+(b.contribution_paise??0),0)):"—"}
+          hint="Settled batches before overheads"
           icon={<Wallet className="h-4 w-4" />}
         />
       </div>
@@ -327,7 +327,7 @@ export function OverviewPage({
                       {d.requested_quantity} meals
                     </td>
                     <td className="px-4 py-3 text-xs font-medium text-[#101828]">
-                      {formatInrFromPaise(d.min_budget_paise)}–{formatInrFromPaise(d.max_budget_paise)}
+                      {d.is_demo?<>{formatInrFromPaise(d.min_budget_paise)}–{formatInrFromPaise(d.max_budget_paise)}</>:"Private"}
                     </td>
                     <td className="px-4 py-3 text-xs text-[#667085]">{d.delivery_slot_label}</td>
                     <td className="px-4 py-3">

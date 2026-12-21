@@ -29,7 +29,7 @@ Pushed feature/pricing-engine only. [Draft PR #3](https://github.com/Harsh746-bi
 
 [Migration details](DATABASE_SCHEMA.md) cover 20261221_0001 → 0002 → 0003. The third revision adds commitments, pricing_history, order_batches, orders, order_items, order_status_history, payments, financial_ledger_entries, refunds, restaurant_settlements, delivery_trips and market_events. Only additive fields were applied to restaurant_offers. Existing authentication constraints were preserved.
 
-[HTTP contracts](API_CONTRACTS.md) list implemented routes and role boundaries. [Member 1 instructions](STUDENT_INTEGRATION_CONTRACT.md) include payloads, response examples, session/CSRF recovery and TypeScript types. Use a regular scheduled offer to test student participation. Console offers are isolated.
+[HTTP contracts](API_CONTRACTS.md) list implemented routes and role boundaries. [Student instructions](STUDENT_INTEGRATION_CONTRACT.md) include payloads, response examples, session/CSRF recovery and TypeScript types. Use a regular scheduled offer to test student participation. Console offers are isolated.
 
 Shared changes register ORM models and routes, extend CORS for request keys, validate production configuration, restrict demo sessions, restore CSRF after reload, deliver committed room events, deduplicate repeated mobile feedback, provide a browser icon and run the deadline worker. Existing route ownership, CI and dependency locks remain intact.
 
@@ -53,8 +53,9 @@ From the root with development .env configured, run the [startup, seed, reset an
 ## Priorities before real deployment
 
 1. REQUIRES REVIEW for the draft PR, legacy offers lacking delivery windows and final approval of product rules. Reissue legacy offers before accepting commitments.
-2. BLOCKED on Member 1's anonymized demand contract and student interface. Confirm item, dietary, collection-point and window mapping. Demo demand is isolated.
-3. PARTIALLY IMPLEMENTED for production operations. Capacity is per offer. Cross-offer kitchen scheduling and trip optimization, post-pickup incident resolution, immutable financial policy versions, individual handover verification and real settlement providers remain open. The demo uses a shared simulated batch code and a single deadline jump.
+2. Student integration, individual pickup and compensation are covered in the [current progress log](AUTONOMOUS_PROGRESS.md).
+3. Review physical incident handling, cross-offer trip optimization and real settlement providers before production.
+
 4. Add server-side pagination, event retention and performance testing. Harden monitoring, backups and real-domain session verification per [deployment checklist](DEPLOYMENT.md). Reduce bundle size. No hosted environment has been provisioned.
 5. Obtain approved Swiggy specifications and representative historical data before any live MCP or predictive rollout.
 

@@ -33,7 +33,7 @@ export function DemandCard({
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#F6F7FB]">
         <img
           src={getDishImage(demand.meal_title)}
-          alt={`${demand.meal_title} — ${demand.dietary_tag}`}
+          alt={`${demand.meal_title} — ${demand.is_demo?'Demo':'Students'} · {demand.dietary_tag}`}
           loading="lazy"
           onError={(e) => {
             e.currentTarget.src = FALLBACK_DISH_IMAGE;
@@ -96,7 +96,7 @@ export function DemandCard({
             <div>
               <span className="block text-[11px] font-medium text-[#667085]">Budget / Meal</span>
               <span className="mt-0.5 block text-sm font-extrabold text-[#101828]">
-                {formatInrFromPaise(demand.min_budget_paise)}–{formatInrFromPaise(demand.max_budget_paise)}
+                {demand.is_demo?<>{formatInrFromPaise(demand.min_budget_paise)}–{formatInrFromPaise(demand.max_budget_paise)}</>:"Private"}
               </span>
             </div>
           </div>

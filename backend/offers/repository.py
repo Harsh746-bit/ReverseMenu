@@ -34,7 +34,14 @@ def create_offer_with_children(
 
     from backend.pricing.service import locked, snapshot
 
-    emit(db, offer, "offer.created")
+    from backend.demands.models import Seat
+
+    recipients = (
+        db.scalars(select(Seat.user_id).filter_by(demand_id=offer.demand_cluster_id)).all()
+        if offer.demand_cluster_id
+        else []
+    )
+    emit(db, offer, "offer.created", users=recipients)
     db.flush()
     snapshot(db, locked(db, offer.id))
     db.commit()

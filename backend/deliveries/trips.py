@@ -1,22 +1,25 @@
 """One route per compatible restaurant, window and collection point (offer)."""
 
 from datetime import timedelta
-from secrets import randbelow, compare_digest
+from secrets import compare_digest, randbelow
 from typing import Literal
+
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy import select
+
+from backend.admin.demo import enabled
 from backend.core.constants import RoleName as R
 from backend.core.dependencies import get_db, require_roles, verify_csrf
-from backend.core.exceptions import NotFoundError, AuthorizationError
+from backend.core.exceptions import AuthorizationError, NotFoundError
 from backend.core.schemas import SuccessResponse
 from backend.deliveries.models import DeliveryPartnerProfile as Rider
-from backend.orders.models import Batch, Trip
-from backend.orders.service import advance, kitchen
-from backend.offers.models import RestaurantOffer, utcnow
+from backend.demands.models import Parcel
 from backend.notifications.events import emit
-from backend.pricing.service import locked, check
-from backend.admin.demo import enabled
+from backend.offers.models import RestaurantOffer, utcnow
+from backend.orders.models import Batch, Order, Trip
+from backend.orders.service import advance, kitchen
+from backend.pricing.service import check, locked
 
 router = APIRouter(prefix="/deliveries", tags=["Delivery"])
 csrf = [Depends(verify_csrf)]
@@ -65,7 +68,10 @@ def describe(db, t):
         start=b.terms["start"],
         end=b.terms["end"],
         demo=o.is_demo,
-        simulation_code=t.code if o.is_demo and enabled() else None,
+        parcels=[]
+        if o.scenario
+        else [dict(id=x.id, quantity=x.quantity, collected=bool(x.collected_at)) for x in parcels(db, t)],
+        simulation_code=t.code if o.scenario and o.is_demo and enabled() else None,
         expires=t.expires,
         earnings_paise=3000 if t.status == "DELIVERED" else 0,
     )
@@ -88,6 +94,8 @@ def plan(bid: int, rider_user_id: int, user=admin, db=Depends(get_db)):
     check(not db.scalar(select(Trip.id).filter_by(batch_id=bid)), "Already planned.")
     free(db, r)
     result = []
+    pending = iter(db.scalars(select(Order).filter_by(batch_id=bid).order_by(Order.id)))
+    remaining = 0
     capacity = r.maximum_meal_capacity
     for i, start in enumerate(range(0, b.quantity, capacity), 1):
         t = Trip(
@@ -98,6 +106,16 @@ def plan(bid: int, rider_user_id: int, user=admin, db=Depends(get_db)):
             rider_id=r.id if i == 1 else None,
         )
         db.add(t)
+        db.flush()
+        space = t.quantity
+        while space:
+            if not remaining:
+                order = next(pending)
+                remaining = order.quantity
+            n = min(space, remaining)
+            db.add(Parcel(trip_id=t.id, order_id=order.id, quantity=n))
+            remaining -= n
+            space -= n
         result.append(t.quantity)
     emit(db, o, "delivery.assigned", users=[r.user_id], public=False)
     db.commit()
@@ -143,6 +161,7 @@ class Move(BaseModel):
         "REISSUE",
     ]
     quantity: int | None = None
+    parcel_id: int | None = None
     code: str = ""
 
 
@@ -175,7 +194,7 @@ def move(tid: int, p: Move, user=rider, db=Depends(get_db)):
         t.status = "AVAILABLE"
     elif p.status == "REISSUE":
         check(t.status == "ARRIVED_AT_CAMPUS" and utcnow() >= t.expires, "Wait for the code to expire.")
-        issue(t)
+        issue_all(db, o, t)
     else:
         check(t.status in flow[:-1] and flow[flow.index(t.status) + 1] == p.status, "Invalid delivery step.")
         if p.status == "PICKED_UP":
@@ -194,17 +213,36 @@ def move(tid: int, p: Move, user=rider, db=Depends(get_db)):
             if b.status == "READY_FOR_PICKUP":
                 advance(db, o, b, "OUT_FOR_DELIVERY", "delivery.started")
         if p.status == "ARRIVED_AT_CAMPUS":
-            issue(t)
+            issue_all(db, o, t)
         if p.status == "DELIVERED":
+            pieces = parcels(db, t)
+            target = (
+                t
+                if o.scenario
+                else next((x for x in pieces if x.id == p.parcel_id and not x.collected_at), None)
+            )
             check(
-                t.attempts < 3 and utcnow() < t.expires,
+                target and target.code and target.attempts < 3 and utcnow() < target.expires,
                 "Code locked or expired. Request another after expiry.",
             )
-            if not p.code.isascii() or not compare_digest(t.code, p.code):
-                t.attempts += 1
+            if not p.code.isascii() or not compare_digest(target.code, p.code):
+                target.attempts += 1
                 db.commit()
                 check(False, "Incorrect handover code.")
-            t.code = None
+            target.code = None
+            for x in pieces:
+                if o.scenario or x is target:
+                    x.collected_at = utcnow()
+                    emit(
+                        db,
+                        o,
+                        "collection.confirmed",
+                        users=[db.get(Order, x.order_id).student_id],
+                        public=False,
+                    )
+            if any(not x.collected_at for x in pieces):
+                db.commit()
+                return SuccessResponse(data=describe(db, t))
             if not db.scalar(
                 select(Trip.id).where(Trip.batch_id == bid, Trip.id != tid, Trip.status != "DELIVERED")
             ):
@@ -213,6 +251,26 @@ def move(tid: int, p: Move, user=rider, db=Depends(get_db)):
     emit(db, o, event, users=[user.id], public=False)
     db.commit()
     return SuccessResponse(data=describe(db, t))
+
+
+def parcels(db, t):
+    return list(db.scalars(select(Parcel).filter_by(trip_id=t.id).order_by(Parcel.id)))
+
+
+def issue_all(db, o, t):
+    issue(t)
+    if not o.scenario:
+        t.code = None
+        used = set()
+        for x in parcels(db, t):
+            if x.collected_at:
+                continue
+            issue(x)
+            while x.code in used:
+                issue(x)
+            used.add(x.code)
+            x.expires = t.expires
+            emit(db, o, "collection.ready", users=[db.get(Order, x.order_id).student_id], public=False)
 
 
 def issue(t):

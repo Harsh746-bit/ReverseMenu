@@ -1,10 +1,19 @@
-# Member 1 integration
+# Student integration
 
 Use the shared apiClient, credentials included, base /api/v1. GET /auth/csrf returns data.csrf_token. POST /auth/login with email and password rotates the session and CSRF value. After reload call GET /auth/me and GET /auth/csrf. Send X-CSRF-Token on writes. Reauthenticate on 401. Never supply student_id. Use the authenticated student profile at GET /students/me.
 
 ## Offer and demand identity
 
-GET /offers?campus_id=1&demand_id=101 filters by campus and demand_cluster_id. GET /offers/201 returns the same detail shape. Use the returned id for pricing, commitments and batch calls. The kitchen and order IDs are separate. The development inbox is synthetic. Use a composite source and ID in client caches, for example demo:101. The backend currently has no live demand FK. Before connecting, agree with Harsh on stable source mapping, collection point, dietary vocabulary, mandatory components and IST window semantics. Do not send personal caps to restaurants. Admin rehearsal offers are isolated and cannot accept student commitments.
+GET /offers?campus_id=1&demand_id=101 filters by campus and demand_cluster_id. GET /offers/201 returns the same detail shape. Use the returned id for pricing, commitments and batch calls. The kitchen and order IDs are separate. Student demand IDs start at 1000000 and use the existing demand_cluster_id field. The API validates linked campus, point, delivery bounds, diet and item quantities. Stage and Practice offers are isolated.
+
+## Student requests
+
+- POST /students/register with CSRF accepts full_name, email, password, campus_id, preferred_collection_point_id, hostel, dietary_preference, restrictions, monthly_budget_paise and preferred_meal_budget_paise. PATCH /students/me updates preferences without email or password.
+- POST /demands/parse accepts text. POST /demands accepts title, components (item_name, quantity_per_meal, unit), timezone-aware start and end, quantity and cap in paise per meal. Campus, point and diet derive from the profile. The response contains an id or ranked matches. Set separate to true to bypass the prompt.
+- GET /demands returns compatible rooms, ranked offers, saved keys and private notifications. POST /demands/{id}/join takes quantity and cap. DELETE /demands/{id} withdraws interest. POST /demands/save/{kind}/{id} toggles a demand or offer bookmark.
+- GET /restaurants/demands returns public quantities and windows. Student records have is_demo false with private budget fields suppressed to zero. The restaurant source selector separates development fixtures.
+- Matching requires equal campus, point and diet, overlapping windows and shared food tokens. M = 0.35F + 0.25T + 0.20B + 0.20L. F is token Jaccard, T is intersection over union of time intervals, B compares the lower to higher of the cap and room mean, L is one after location checks. Return IDs scoring at least 0.70. Trending uses participants divided by one plus age in hours.
+- For active orders GET /orders returns only the owner's parcels. The rider submits parcel_id and the student's code with DELIVERED. Never put codes in shared messages.
 
 ```ts
 interface Envelope<T> { success: true; data: T; message: string }
@@ -69,4 +78,4 @@ Subscribe to user-{user.id} and offer-{offer.id} as described in [room events](W
 {"success":false,"error":{"code":"CONFLICT","message":"Refresh offer terms.","details":[]}}
 ```
 
-Live demand ingestion is blocked pending Member 1's implementation. Student screens and demand algorithms are unchanged.
+Access is scoped by the authenticated session.

@@ -1,0 +1,378 @@
+.student {
+  --ink: #251e19;
+  --orange: #fc8019;
+  --edge: #eee4da;
+  color: var(--ink);
+  min-height: 100dvh;
+  background: #fffaf5;
+  font:
+    15px/1.5 Inter,
+    system-ui,
+    sans-serif;
+  padding-bottom: 100px;
+  overflow-wrap: anywhere;
+}
+.student * {
+  min-width: 0;
+}
+.student header,
+.student nav,
+.student button,
+.student .s-row,
+.student small,
+.s-clock,
+.s-wallet,
+.s-ladder {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.student header {
+  background: white;
+  justify-content: space-between;
+  padding: 14px max(5%, calc(50% - 565px));
+  border-bottom: 1px solid var(--edge);
+}
+.student .s-logo {
+  font-size: 24px;
+  color: var(--ink);
+  letter-spacing: -1.4px;
+  gap: 0;
+  font-weight: 950;
+  padding: 0;
+}
+.s-logo span {
+  color: #dc5c05;
+}
+.student button,
+.student a,
+.student summary {
+  font-weight: 750;
+  color: #ad4007;
+  cursor: pointer;
+  padding: 10px 12px;
+  border-radius: 14px;
+  transition:
+    background 0.2s,
+    transform 0.2s;
+  justify-content: center;
+}
+.student button:hover,
+.student button[aria-current],
+.student summary:hover {
+  background: #ffeddd;
+}
+.student button:active {
+  transform: scale(0.97);
+}
+.student button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.student nav button {
+  color: #625448;
+  font-size: 14px;
+}
+.student nav button[aria-current] {
+  color: #ad4007;
+}
+.s-body,
+.s-register {
+  padding: 24px 5% 110px;
+}
+.s-body {
+  max-width: 1260px;
+  margin: auto;
+  display: grid;
+  gap: 20px;
+}
+.student .s-row,
+.s-wallet {
+  justify-content: space-between;
+}
+.student .s-row > button {
+  flex-shrink: 0;
+}
+.student small,
+.student p {
+  font-size: 14px;
+  color: #746053;
+}
+.student small {
+  font-weight: 700;
+  color: #326443;
+}
+.student svg {
+  flex-shrink: 0;
+}
+.s-hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: #ffead5;
+  border-radius: 32px;
+}
+.s-hero > img {
+  position: absolute;
+  width: 54%;
+  height: 100%;
+  right: 0;
+  object-fit: cover;
+  mask-image: linear-gradient(90deg, transparent, #000 34%);
+  z-index: -1;
+}
+.s-hero > div {
+  width: 58%;
+  padding: 5%;
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+.student h1,
+.student h2,
+.student h3 {
+  font-weight: 850;
+  letter-spacing: -0.04em;
+  line-height: 1.13;
+}
+.student h1 {
+  font-size: clamp(34px, 4.4vw, 62px);
+  text-wrap: balance;
+}
+.student h2 {
+  font-size: clamp(24px, 2.5vw, 32px);
+  margin-top: 10px;
+}
+.student h3 {
+  font-size: 21px;
+}
+.student .s-main {
+  padding: 14px 21px;
+  background: var(--orange);
+  color: #251b11;
+  box-shadow: 0 5px 14px #cd5a081c;
+}
+.student .s-main:hover {
+  background: #ff983e;
+}
+.s-wallet {
+  background: #173f32;
+  color: white;
+  padding: 22px 5%;
+  border-radius: 22px;
+  gap: 22px;
+}
+.s-wallet > div:first-child {
+  flex: 1;
+  max-width: 58%;
+}
+.student .s-wallet small {
+  color: #d3f2db;
+  margin-bottom: 6px;
+}
+.s-meter {
+  height: 8px;
+  border-radius: 9px;
+  background: #eee9e0;
+  overflow: hidden;
+  margin: 8px 0;
+}
+.s-meter i {
+  display: block;
+  height: 100%;
+  background: var(--orange);
+  transition: width 0.65s ease;
+}
+.s-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(317px, 100%), 1fr));
+  gap: 22px;
+  align-items: start;
+}
+.s-panel,
+.s-card {
+  background: white;
+  border: 1px solid var(--edge);
+  border-radius: 24px;
+  box-shadow: 0 6px 20px #482a0b08;
+  overflow: hidden;
+  position: relative;
+}
+.s-panel,
+.s-card > div {
+  display: grid;
+  gap: 12px;
+  padding: 22px;
+}
+.s-panel {
+  width: min(100%, 720px);
+  margin: auto;
+}
+.s-card img {
+  width: 100%;
+  height: 182px;
+  object-fit: cover;
+}
+.student .s-save {
+  background: white;
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  border-radius: 100%;
+  padding: 11px;
+}
+.student del {
+  font-size: 16px;
+  color: #887465;
+  font-weight: 500;
+}
+.s-ladder {
+  align-items: stretch;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.s-ladder span {
+  flex: 1;
+  display: grid;
+  text-align: center;
+  min-width: 42px;
+  border-radius: 9px;
+  padding: 7px 2px;
+  background: #fff1e5;
+  font-size: 13px;
+}
+.s-ladder .won {
+  background: #dff5dc;
+  color: #1e5739;
+}
+.s-clock {
+  display: inline-flex;
+  background: #fff3e9;
+  border-radius: 10px;
+  font-variant-numeric: tabular-nums;
+  color: #943602;
+  font-size: 14px;
+  padding: 5px;
+  white-space: nowrap;
+}
+.student summary {
+  background: #fff1e5;
+}
+.s-form,
+.s-pair,
+.s-items {
+  display: grid;
+  gap: 14px;
+}
+.s-form {
+  margin: 12px 0;
+}
+.s-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.s-items {
+  grid-template-columns: 2fr 64px 1fr 28px;
+  gap: 5px;
+}
+.student label {
+  font-weight: 650;
+  font-size: 14px;
+}
+.student label small {
+  font-size: 12px;
+  font-weight: 500;
+}
+.student input:not([type="checkbox"]),
+.student select {
+  border: 1px solid #d8cbbf;
+  border-radius: 12px;
+  background: #fffcfa;
+  display: block;
+  width: 100%;
+  padding: 11px;
+  margin: 5px 0;
+  font-size: 16px;
+  font-weight: 450;
+}
+.student aside {
+  position: fixed;
+  bottom: 94px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 14px 22px;
+  border-radius: 18px;
+  background: #29211c;
+  color: white;
+  z-index: 30;
+  width: max-content;
+  max-width: 90%;
+}
+.student [role="alert"] {
+  color: #b32b11;
+}
+@media (max-width: 780px) {
+  .student nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    background: #fff;
+    box-shadow: 0 -4px 22px #41210f10;
+    padding: 8px 2% max(8px, env(safe-area-inset-bottom));
+    justify-content: space-around;
+    gap: 0;
+  }
+  .student nav button {
+    flex-direction: column;
+    font-size: 11px;
+    gap: 4px;
+    padding: 8px 10px;
+  }
+  .s-body {
+    padding: 14px 4%;
+    gap: 14px;
+  }
+  .s-hero > img {
+    width: 100%;
+    height: 176px;
+    mask-image: linear-gradient(#000 60%, transparent);
+  }
+  .s-hero > div {
+    padding: 168px 6% 24px;
+    width: 100%;
+    gap: 10px;
+  }
+  .s-hero {
+    border-radius: 24px;
+  }
+  .student small {
+    font-size: 12px;
+  }
+  .student .s-row > button {
+    padding: 10px 5px;
+    font-size: 13px;
+  }
+  .s-wallet h3 {
+    font-size: 17px;
+  }
+  .s-wallet {
+    gap: 8px;
+    padding: 18px;
+  }
+  .s-panel,
+  .s-card > div {
+    padding: 16px;
+  }
+  .s-items input:not([type="checkbox"]) {
+    padding: 9px 5px;
+  }
+  .s-pair {
+    gap: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .student * {
+    transition: none !important;
+  }
+}

@@ -23,4 +23,16 @@ docker compose exec -T backend python -m database.seeds.scenario reset
 5. Admin → Order batches → Assign rider. The first 15-meal trip is assigned. Delivery → Current → Accept trip. Arrive, confirm the exact count with the kitchen, start delivery and arrive at campus. Enter the displayed simulation code. Repeat from Available, then Current for 15, 15 and 5. Check History.
 6. Admin → Order batches → Settle. Settlements shows ₹3,100 payout and ₹700 contribution under the default assumptions. Financial analytics shows aggregate totals across visible batches. Filter by batch in Settlements when rehearsing multiple offers.
 
-If a handover code expires, renew it. Resolve failed captures under Transactions. The dashboard is synthetic and independent of the future student demand API.
+If a handover code expires, renew it. Resolve failed captures under Transactions.
+
+## Student-led rehearsal
+
+1. Use separate browser profiles for two students, a restaurant, an administrator and a rider. In the first student session, choose New request and enter “2 roti with dal under ₹110”. Select Fill details. Check quantities, Vegetarian, Hostel Gate and a pickup window two hours ahead. Post the request and copy its link.
+2. Open that link in another profile, choose Create a student account, use the same campus, diet and pickup point, then join the demand. Each student enters their own private maximum.
+3. Under Restaurant → Campus Demands choose Students only. Find Roti + Dal and create an offer. Leave the requested contents and time intact. Set a two-minute cutoff, keep the first two tiers only, and set their minimum quantities to one and two at ₹109 and ₹99. Publish.
+4. The first student confirms one meal immediately with a ₹110 limit. The second selects conditional participation at ₹99. Both see ₹99. Withdrawing before cutoff restores ₹109. Rejoin before the cutoff for the two-person run.
+5. Keep deadlines running. Open Orders after cutoff and simulate both checkouts. For a recovery rehearsal, fail one payment and retry it. Alternatively cancel from Admin → Transactions to refund every captured payment and release outstanding authorizations. A canceled batch ends here.
+6. Restaurant → Kitchen shows four rotis and two dal portions. Start preparation and mark ready. Under Admin → Order batches assign a rider. Accept, arrive at restaurant, confirm two meals, start delivery and arrive at campus.
+7. Each student reads their own parcel ID and code in Orders. The rider selects the corresponding parcel and enters its code. Verify that the first handover leaves the trip active. After the second, settle from Order batches and inspect Settlements. Check student savings, history and Reorder.
+
+The development-only 50-person scenario above is independent. Use a fresh scenario or filter by batch when comparing totals.

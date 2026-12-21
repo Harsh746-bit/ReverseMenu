@@ -74,7 +74,7 @@ def update_my_restaurant_profile(
 
 
 def list_anonymized_campus_demands(dietary_tag: str | None = None) -> list[AnonymizedDemandCluster]:
-    """Return 30 anonymized campus demand summaries (demo placeholder until Member 1 demands live)."""
+    """Return 30 anonymized campus demand summaries for the isolated development fixture feed."""
     from backend.core.config import get_settings
 
     settings = get_settings()

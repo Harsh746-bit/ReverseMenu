@@ -20,6 +20,7 @@ export interface AnonymizedDemandCluster {
   min_budget_paise: number;
   max_budget_paise: number;
   suggested_budget_band_paise: string;
+  components?:OfferItemInput[];delivery_start?:string;delivery_end?:string;
   required_items: string[];
   closes_at: string;
   is_demo: boolean;
@@ -107,6 +108,7 @@ export interface KitchenPrepItem {
 }
 
 export interface KitchenBatchOut {
+  payout_paise?:number|null;contribution_paise?:number|null;gross_paise?:number|null;
   id: number;
   offer_id: number;
   offer_title: string;

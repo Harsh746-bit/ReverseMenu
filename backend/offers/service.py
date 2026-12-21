@@ -133,6 +133,31 @@ def create_offer(db: Session, user: User, payload: OfferCreateRequest) -> OfferO
         and earliest <= start < end,
         "Check availability, deadline, collection point and delivery window.",
     )
+    if payload.demand_cluster_id:
+        from backend.demands.models import Demand, Seat
+
+        d = db.get(Demand, payload.demand_cluster_id)
+        if d:
+            check(
+                db.scalar(select(Seat.user_id).filter_by(demand_id=d.id))
+                and d.campus_id == campus.id
+                and d.point_id == point.id
+                and campus.is_demo == profile.is_demo
+                and d.diet == payload.dietary_tag
+                and d.start <= start < end <= d.end
+                and d.components == [i.model_dump() for i in payload.items],
+                "Match the campus, pickup point, delivery window, diet and quantities requested.",
+            )
+        else:
+            from backend.restaurants.service import list_anonymized_campus_demands
+
+            check(
+                profile.is_demo
+                and any(
+                    x.demand_cluster_id == payload.demand_cluster_id for x in list_anonymized_campus_demands()
+                ),
+                "Unknown request.",
+            )
     offer = RestaurantOffer(
         delivery_start=start,
         delivery_end=end,
@@ -309,7 +334,21 @@ def _to_kitchen_batch_out(batch: KitchenBatch) -> KitchenBatchOut:
 def list_my_kitchen_batches(db: Session, user: User) -> list[KitchenBatchOut]:
     profile = get_restaurant_profile_by_user(db, user)
     batches = list_kitchen_batches_for_restaurant(db, profile.id)
-    return [_to_kitchen_batch_out(b) for b in batches if not (b.offer.scenario or "").startswith("archive-")]
+    from backend.orders.models import Settlement
+
+    result = [
+        _to_kitchen_batch_out(b) for b in batches if not (b.offer.scenario or "").startswith("archive-")
+    ]
+    settled = {
+        s.batch_id: s
+        for s in db.scalars(select(Settlement).where(Settlement.batch_id.in_([b.offer_id for b in result])))
+    }
+    for row in result:
+        if s := settled.get(row.offer_id):
+            row.payout_paise = s.payout
+            row.contribution_paise = s.contribution
+            row.gross_paise = s.gross
+    return result
 
 
 def update_kitchen_batch_status(

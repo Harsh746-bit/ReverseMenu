@@ -46,6 +46,7 @@ export function MarketplacePage({
   onCreateOffer: (demand: AnonymizedDemandCluster) => void;
   initialSearch?: string;
 }) {
+  const [source,setSource]=useState("all")
   const [search, setSearch] = useState(initialSearch);
   const [dietFilter, setDietFilter] = useState("");
   const [windowFilter, setWindowFilter] = useState("");
@@ -70,6 +71,7 @@ export function MarketplacePage({
     const maxBudgetPaise = maxBudgetRupees ? Math.round(Number(maxBudgetRupees) * 100) : 0;
 
     const list = demands.filter((d) => {
+      if(source!=="all" && d.is_demo!==(source==="demo"))return false
       if (q) {
         const hay = `${d.meal_title} ${d.campus_name} ${d.dietary_tag} ${d.required_items.join(" ")}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -111,7 +113,7 @@ export function MarketplacePage({
 
     return list;
   }, [
-    demands,
+    demands,source,
     search,
     dietFilter,
     windowFilter,
@@ -131,7 +133,7 @@ export function MarketplacePage({
   const paginated = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   const resetFilters = () => {
-    setSearch("");
+    setSource("all");setSearch("");
     setDietFilter("");
     setWindowFilter("");
     setCollectionPointFilter("");
@@ -162,7 +164,7 @@ export function MarketplacePage({
 
   return (
     <div className="space-y-5">
-      {/* Filter Toolbar */}
+      <label className="text-sm font-semibold">Demand source <select className="rounded-lg border p-2" value={source} onChange={e=>setSource(e.target.value)}><option value="all">All requests</option><option value="live">Students only</option><option value="demo">Demo only</option></select></label>
       <Card className="space-y-4">
         <div className="grid gap-3 md:grid-cols-12">
           <div className="relative md:col-span-3">
@@ -418,7 +420,7 @@ export function MarketplacePage({
                     <td className="px-4 py-3 text-xs text-[#667085]">{d.collection_point_name}</td>
                     <td className="px-4 py-3 font-semibold text-[#101828]">{d.requested_quantity}</td>
                     <td className="px-4 py-3 text-xs">
-                      {formatInrFromPaise(d.min_budget_paise)}–{formatInrFromPaise(d.max_budget_paise)}
+                      {d.is_demo?<>{formatInrFromPaise(d.min_budget_paise)}–{formatInrFromPaise(d.max_budget_paise)}</>:"Private"}
                     </td>
                     <td className="px-4 py-3 text-xs text-[#C2410C]">{formatCountdown(d.closes_at)}</td>
                     <td className="px-4 py-3 text-xs font-semibold">{capPct}%</td>
