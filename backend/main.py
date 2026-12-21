@@ -14,6 +14,8 @@ from backend.core.websocket import ws_router
 from backend.deliveries.router import router as deliveries_router
 from backend.integrations.mcp.router import router as mcp_router
 from backend.restaurants.router import router as restaurants_router
+from backend.offers.router import kitchen_router, router as offers_router
+from backend.forecasting.router import router as forecasting_router
 from backend.students.router import router as students_router
 
 
@@ -46,6 +48,9 @@ def create_app() -> FastAPI:
     api_v1.include_router(auth_router)
     api_v1.include_router(students_router)
     api_v1.include_router(restaurants_router)
+    api_v1.include_router(offers_router)
+    api_v1.include_router(kitchen_router)
+    api_v1.include_router(forecasting_router)
     api_v1.include_router(deliveries_router)
     api_v1.include_router(admin_router)
     api_v1.include_router(mcp_router)

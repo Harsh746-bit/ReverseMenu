@@ -1,50 +1,151 @@
-import { useQuery } from "@tanstack/react-query";
-import {
-  ChefHat,
-  Flame,
-  LayoutDashboard,
-  LineChart,
-  MapPin,
-  PlusSquare,
-  TrendingUp,
-  Wallet,
-} from "lucide-react";
-import {
-  Badge,
-  Card,
-  DashboardLayout,
-  EmptyState,
-  ErrorState,
-  LoadingSkeleton,
-  StatCard,
-  type NavItem,
-} from "@/components";
-import { profileService } from "@/services/profileService";
+import { useState, type FormEvent } from "react";
+import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import "@/restaurant/restaurant.css";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ErrorState, LoadingSkeleton, useToast } from "@/components";
 import { extractApiErrorMessage } from "@/services/apiClient";
+import { profileService } from "@/services/profileService";
+import { DemandDetailDrawer } from "@/restaurant/components/DemandDetailDrawer";
+import { RestaurantShell } from "@/restaurant/components/RestaurantShell";
+import { useRestaurantNotifications } from "@/restaurant/hooks/useRestaurantNotifications";
+import { useSavedDemands } from "@/restaurant/hooks/useSavedDemands";
+import { AnalyticsPage } from "@/restaurant/pages/AnalyticsPage";
+import { CreateOfferPage } from "@/restaurant/pages/CreateOfferPage";
+import { ForecastingPage } from "@/restaurant/pages/ForecastingPage";
+import { KitchenPage } from "@/restaurant/pages/KitchenPage";
+import { MarketplacePage } from "@/restaurant/pages/MarketplacePage";
+import { MyOffersPage } from "@/restaurant/pages/MyOffersPage";
+import { NotificationsPage } from "@/restaurant/pages/NotificationsPage";
+import { OverviewPage } from "@/restaurant/pages/OverviewPage";
+import { ProfileSettingsPage } from "@/restaurant/pages/ProfileSettingsPage";
+import { ProfitabilityPage } from "@/restaurant/pages/ProfitabilityPage";
+import { SavedDemandsPage } from "@/restaurant/pages/SavedDemandsPage";
+import { restaurantService } from "@/restaurant/restaurantService";
+import type { AnonymizedDemandCluster } from "@/restaurant/types";
 
-const RESTAURANT_NAV: NavItem[] = [
-  { label: "Overview", to: "/restaurant", icon: <LayoutDashboard className="h-4 w-4" /> },
-  { label: "Demand Inbox", to: "/restaurant#demands", icon: <Flame className="h-4 w-4" />, badge: "Phase 2" },
-  { label: "Create Offer", to: "/restaurant#offers", icon: <PlusSquare className="h-4 w-4" />, badge: "Phase 2" },
-  { label: "Forecasting", to: "/restaurant#forecast", icon: <LineChart className="h-4 w-4" />, badge: "Phase 2" },
-];
+const PAGE_META: Record<string, { title: string; breadcrumb: string }> = {
+  "/restaurant": { title: "Overview", breadcrumb: "Workspace / Overview" },
+  "/restaurant/demands": { title: "Campus Demand Marketplace", breadcrumb: "Workspace / Campus Demands" },
+  "/restaurant/saved": { title: "Saved Opportunities", breadcrumb: "Workspace / Saved Demands" },
+  "/restaurant/offers": { title: "My Offers", breadcrumb: "Business / My Offers" },
+  "/restaurant/offers/new": { title: "Create Bulk Offer", breadcrumb: "Business / Create Offer" },
+  "/restaurant/kitchen": { title: "Kitchen Management", breadcrumb: "Business / Kitchen Management" },
+  "/restaurant/profitability": { title: "Profitability Calculator", breadcrumb: "Intelligence / Profitability" },
+  "/restaurant/forecasting": { title: "Demand Forecasting", breadcrumb: "Intelligence / Demand Forecasting" },
+  "/restaurant/analytics": { title: "Analytics", breadcrumb: "Intelligence / Analytics" },
+  "/restaurant/notifications": { title: "Notifications", breadcrumb: "Account / Notifications" },
+  "/restaurant/profile": { title: "Restaurant Profile", breadcrumb: "Account / Restaurant Profile" },
+  "/restaurant/settings": { title: "Settings", breadcrumb: "Account / Settings" },
+};
 
 export function RestaurantDashboard() {
-  const { data: profile, isLoading, isError, error, refetch } = useQuery({
+  const location = useLocation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { pushToast } = useToast();
+
+  const [globalSearch, setGlobalSearch] = useState("");
+  const [drawerDemand, setDrawerDemand] = useState<AnonymizedDemandCluster | null>(null);
+  const [wizardDemand, setWizardDemand] = useState<AnonymizedDemandCluster | null>(null);
+
+  const profileQuery = useQuery({
     queryKey: ["restaurant", "profile"],
     queryFn: () => profileService.getRestaurantProfile(),
   });
 
+  const campusesQuery = useQuery({
+    queryKey: ["campuses"],
+    queryFn: () => profileService.getCampuses(),
+  });
+
+  const demandsQuery = useQuery({
+    queryKey: ["restaurant", "demands"],
+    queryFn: () => restaurantService.getDemandInbox(),
+  });
+
+  const offersQuery = useQuery({
+    queryKey: ["restaurant", "offers"],
+    queryFn: () => restaurantService.getMyOffers(),
+  });
+
+  const kitchenQuery = useQuery({
+    queryKey: ["restaurant", "kitchen"],
+    queryFn: () => restaurantService.getKitchenBatches(),
+  });
+
+  const forecastQuery = useQuery({
+    queryKey: ["restaurant", "forecast"],
+    queryFn: () => restaurantService.getForecast(),
+  });
+
+  const toggleAvailabilityMutation = useMutation({
+    mutationFn: (isAvailable: boolean) =>
+      restaurantService.updateProfile({ is_available: isAvailable }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["restaurant", "profile"] });
+      pushToast({ type: "success", title: "Kitchen availability updated" });
+    },
+    onError: (err) =>
+      pushToast({
+        type: "error",
+        title: "Availability update failed",
+        description: extractApiErrorMessage(err),
+      }),
+  });
+
+  const profile = profileQuery.data;
+  const demands = demandsQuery.data ?? [];
+  const offers = offersQuery.data ?? [];
+  const batches = kitchenQuery.data ?? [];
+
+  const { savedIds, isSaved, toggleSave } = useSavedDemands(profile?.id, profile?.is_demo ?? true);
+  const { notifications, unreadCount, markAsRead, markAllRead } = useRestaurantNotifications({
+    demands,
+    offers,
+    batches,
+    savedIds,
+    maxCapacity: profile?.maximum_capacity ?? 60,
+  });
+
+  const meta = PAGE_META[location.pathname] ?? {
+    title: "Restaurant Partner",
+    breadcrumb: "Workspace",
+  };
+
+  const handleGlobalSearchSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (location.pathname !== "/restaurant/demands") {
+      navigate("/restaurant/demands");
+    }
+  };
+
+  const handleCreateOfferFromDemand = (demand: AnonymizedDemandCluster) => {
+    setDrawerDemand(null);
+    setWizardDemand(demand);
+    navigate("/restaurant/offers/new");
+  };
+
   return (
-    <DashboardLayout
-      title="Restaurant Partner Dashboard"
-      roleLabel="Member 2 • Restaurant Portal"
-      navItems={RESTAURANT_NAV}
+    <RestaurantShell
+      pageTitle={meta.title}
+      breadcrumb={meta.breadcrumb}
+      profile={profile}
+      unreadNotifications={unreadCount}
+      savedCount={savedIds.length}
+      globalSearch={globalSearch}
+      onGlobalSearchChange={setGlobalSearch}
+      onGlobalSearchSubmit={handleGlobalSearchSubmit}
+      onToggleAvailability={() =>
+        profile && toggleAvailabilityMutation.mutate(!profile.is_available)
+      }
+      isUpdatingAvailability={toggleAvailabilityMutation.isPending}
     >
-      {isLoading && (
+      {profileQuery.isLoading && (
         <div className="space-y-4">
-          <LoadingSkeleton className="h-28 w-full" />
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <LoadingSkeleton className="h-24 w-full" />
+          <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
+            <LoadingSkeleton className="h-28" />
+            <LoadingSkeleton className="h-28" />
             <LoadingSkeleton className="h-28" />
             <LoadingSkeleton className="h-28" />
             <LoadingSkeleton className="h-28" />
@@ -53,88 +154,107 @@ export function RestaurantDashboard() {
         </div>
       )}
 
-      {isError && (
+      {profileQuery.isError && (
         <ErrorState
           title="Could not load restaurant profile"
-          message={extractApiErrorMessage(error)}
-          onRetry={() => void refetch()}
+          message={extractApiErrorMessage(profileQuery.error)}
+          onRetry={() => void profileQuery.refetch()}
         />
       )}
 
       {profile && (
-        <div className="space-y-6">
-          <Card className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-xl font-extrabold text-[#18181B]">{profile.restaurant_name}</h2>
-                {profile.is_demo && <Badge variant="orange">Demo Partner</Badge>}
-                <Badge variant={profile.is_available ? "success" : "error"}>
-                  {profile.is_available ? "Accepting Batches" : "Unavailable"}
-                </Badge>
-              </div>
-              <p className="mt-1 flex items-center gap-1.5 text-sm text-[#71717A]">
-                <MapPin className="h-4 w-4 text-[#FC8019]" />
-                <span>{profile.address}</span>
-              </p>
-            </div>
-            <div className="text-left sm:text-right">
-              <p className="text-xs font-medium text-[#71717A]">Primary Cuisine</p>
-              <p className="text-sm font-bold text-[#18181B]">{profile.cuisine_type}</p>
-            </div>
-          </Card>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard
-              label="Kitchen Capacity"
-              value={`${profile.maximum_capacity} meals`}
-              hint="Max per batch window"
-              icon={<ChefHat className="h-4 w-4" />}
-            />
-            <StatCard
-              label="Availability Status"
-              value={profile.is_available ? "Available" : "Paused"}
-              hint="Partner readiness"
-              icon={<Flame className="h-4 w-4" />}
-            />
-            <StatCard
-              label="Verification"
-              value={profile.verification_status}
-              hint={`Owner: ${profile.owner_name}`}
-              icon={<ChefHat className="h-4 w-4" />}
-            />
-            <StatCard
-              label="Cuisine Specialty"
-              value={profile.cuisine_type}
-              hint={profile.email}
-              icon={<TrendingUp className="h-4 w-4" />}
-            />
-          </div>
-
-          {/* Member 2 Phase 02+ Placeholders */}
-          <div className="grid gap-4 lg:grid-cols-2">
-            <EmptyState
-              icon={<Flame className="h-5 w-5" />}
-              title="Campus Demand Marketplace (Planned — Member 2)"
-              description="Anonymized student meal demand clusters near MITAOE will appear here for bidding."
-            />
-            <EmptyState
-              icon={<PlusSquare className="h-5 w-5" />}
-              title="Bulk Offer & Tier Editor (Planned — Member 2)"
-              description="Configure meal items, preparation time, and descending quantity-based pricing tiers."
-            />
-            <EmptyState
-              icon={<ChefHat className="h-5 w-5" />}
-              title="Kitchen Preparation Management (Planned — Member 2)"
-              description="View locked batch quantities (e.g., 50 thalis = 150 rotis) and publish kitchen status."
-            />
-            <EmptyState
-              icon={<Wallet className="h-5 w-5" />}
-              title="Earnings & Demand Forecasting (Planned — Member 2)"
-              description="Contribution margin calculator, historical demand forecasts, and batch settlements."
-            />
-          </div>
-        </div>
+        <Routes>
+          <Route
+            index
+            element={
+              <OverviewPage
+                profile={profile}
+                demands={demands}
+                offers={offers}
+                batches={batches}
+                forecast={forecastQuery.data}
+                onSelectDemand={setDrawerDemand}
+              />
+            }
+          />
+          <Route
+            path="demands"
+            element={
+              <MarketplacePage
+                demands={demands}
+                maxCapacity={profile.maximum_capacity}
+                isSaved={isSaved}
+                onToggleSave={toggleSave}
+                onViewDetails={setDrawerDemand}
+                onCreateOffer={handleCreateOfferFromDemand}
+                initialSearch={globalSearch}
+              />
+            }
+          />
+          <Route
+            path="saved"
+            element={
+              <SavedDemandsPage
+                demands={demands}
+                maxCapacity={profile.maximum_capacity}
+                isSaved={isSaved}
+                onToggleSave={toggleSave}
+                onViewDetails={setDrawerDemand}
+                onCreateOffer={handleCreateOfferFromDemand}
+              />
+            }
+          />
+          <Route path="offers" element={<MyOffersPage offers={offers} />} />
+          <Route
+            path="offers/new"
+            element={
+              <CreateOfferPage
+                profile={profile}
+                campuses={campusesQuery.data ?? []}
+                demands={demands}
+                selectedDemand={wizardDemand}
+                onSelectDemand={setWizardDemand}
+              />
+            }
+          />
+          <Route path="kitchen" element={<KitchenPage batches={batches} />} />
+          <Route path="profitability" element={<ProfitabilityPage />} />
+          <Route path="forecasting" element={<ForecastingPage forecast={forecastQuery.data} />} />
+          <Route
+            path="analytics"
+            element={<AnalyticsPage demands={demands} offers={offers} batches={batches} />}
+          />
+          <Route
+            path="notifications"
+            element={
+              <NotificationsPage
+                notifications={notifications}
+                unreadCount={unreadCount}
+                onMarkRead={markAsRead}
+                onMarkAllRead={markAllRead}
+              />
+            }
+          />
+          <Route
+            path="profile"
+            element={<ProfileSettingsPage profile={profile} mode="profile" />}
+          />
+          <Route
+            path="settings"
+            element={<ProfileSettingsPage profile={profile} mode="settings" />}
+          />
+          <Route path="*" element={<Navigate to="/restaurant" replace />} />
+        </Routes>
       )}
-    </DashboardLayout>
+
+      <DemandDetailDrawer
+        demand={drawerDemand}
+        maxCapacity={profile?.maximum_capacity ?? 60}
+        isSaved={drawerDemand ? isSaved(drawerDemand.demand_cluster_id) : false}
+        onClose={() => setDrawerDemand(null)}
+        onToggleSave={toggleSave}
+        onCreateOffer={handleCreateOfferFromDemand}
+      />
+    </RestaurantShell>
   );
 }
