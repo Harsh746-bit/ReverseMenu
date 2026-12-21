@@ -29,19 +29,19 @@ All endpoints return a consistent JSON envelope:
 
 | Method & Path | Owner | Auth | Purpose |
 | --- | --- | --- | --- |
-| `GET /api/v1/health` | Member 3 | Public | Service liveness check |
-| `GET /api/v1/health/database` | Member 3 | Public | PostgreSQL `SELECT 1` connectivity check |
-| `GET /api/v1/auth/csrf` | Member 3 | Public | Issue CSRF cookie & token |
-| `POST /api/v1/auth/login` | Member 3 | Public (Rate-limited) | Authenticate, rotate session, set `HttpOnly` cookie |
-| `POST /api/v1/auth/logout` | Member 3 | Cookie + `X-CSRF-Token` | Revoke active session and clear cookies |
-| `GET /api/v1/auth/me` | Member 3 | Cookie | Restore current authenticated user |
-| `GET /api/v1/campuses` | Member 3 | Public | List active campuses |
-| `GET /api/v1/collection-points` | Member 3 | Public | List collection points (optional `?campus_id=`) |
-| `GET /api/v1/students/me` | Member 1 / 3 | `STUDENT` | Fetch student profile & budgets |
-| `GET /api/v1/restaurants/me` | Member 2 / 3 | `RESTAURANT` | Fetch restaurant profile & capacity |
-| `GET /api/v1/deliveries/me` | Member 3 | `DELIVERY` | Fetch rider profile & capacity |
-| `GET /api/v1/admin/overview` | Member 3 | `ADMIN` | Live DB counts, health, MCP status, audit logs |
-| `GET /api/v1/integrations/mcp/status` | Member 3 | `ADMIN` | Swiggy MCP diagnostics (`Mock`/`Disabled`/`Connected`/`Unavailable`) |
+| `GET /api/v1/health` | Harsh | Public | Service liveness check |
+| `GET /api/v1/health/database` | Harsh | Public | PostgreSQL `SELECT 1` connectivity check |
+| `GET /api/v1/auth/csrf` | Harsh | Public | Issue CSRF cookie & token |
+| `POST /api/v1/auth/login` | Harsh | Public (Rate-limited) | Authenticate, rotate session, set `HttpOnly` cookie |
+| `POST /api/v1/auth/logout` | Harsh | Cookie + `X-CSRF-Token` | Revoke active session and clear cookies |
+| `GET /api/v1/auth/me` | Harsh | Cookie | Restore current authenticated user |
+| `GET /api/v1/campuses` | Harsh | Public | List active campuses |
+| `GET /api/v1/collection-points` | Harsh | Public | List collection points (optional `?campus_id=`) |
+| `GET /api/v1/students/me` | Member 1 | `STUDENT` | Fetch student profile & budgets |
+| `GET /api/v1/restaurants/me` | Harsh | `RESTAURANT` | Fetch restaurant profile & capacity |
+| `GET /api/v1/deliveries/me` | Harsh | `DELIVERY` | Fetch rider profile & capacity |
+| `GET /api/v1/admin/overview` | Harsh | `ADMIN` | Live DB counts, health, MCP status, audit logs |
+| `GET /api/v1/integrations/mcp/status` | Harsh | `ADMIN` | Swiggy MCP diagnostics (`Mock`/`Disabled`/`Connected`/`Unavailable`) |
 
 Swagger OpenAPI UI: `http://localhost:8000/docs`
 
@@ -67,42 +67,22 @@ Swagger OpenAPI UI: `http://localhost:8000/docs`
 - **`GET /api/v1/recommendations`** (`STUDENT`)
   - Purpose: Return personalized meal/offer recommendations based on dietary preference and budget.
 
-### Member 2 — Restaurant & Marketplace (`backend/offers/`, `backend/forecasting/`)
+## 3. Implemented marketplace APIs
 
-- **`POST /api/v1/offers`** (`RESTAURANT`, CSRF)
-  - Purpose: Publish a bulk offer with descending quantity-based price tiers.
-  - Request: `{"demand_cluster_id": 101, "title": "Maharaja Veg Thali", "capacity": 60, "closes_at": "2026-12-21T18:30:00+05:30", "tiers": [{"minimum_quantity": 10, "unit_price_paise": 10900}, {"minimum_quantity": 50, "unit_price_paise": 7900}]}`
-- **`GET /api/v1/offers`** (`STUDENT`, `RESTAURANT`, `ADMIN`)
-  - Purpose: List offers (supports `?demand_id=101`), ranked by affordability/rating/reliability.
-- **`GET /api/v1/offers/{id}`** (`STUDENT`, `RESTAURANT`, `ADMIN`)
-  - Purpose: Fetch offer details, items, and tier table.
-- **`PATCH /api/v1/offers/{id}`** (`RESTAURANT` owner only, CSRF)
-  - Purpose: Update offer before locking (rejected if `LOCKED`).
-- **`GET /api/v1/forecast`** (`RESTAURANT`)
-  - Purpose: Return demand forecast vs. historical average (clearly labelled demo if synthetic).
-- **`PATCH /api/v1/kitchen/{batch_id}/status`** (`RESTAURANT` owner only, CSRF)
-  - Purpose: Transition kitchen batch (`PREPARING` -> `READY_FOR_PICKUP` -> `HANDED_OVER`).
+All paths below use /api/v1. Mutations require X-CSRF-Token. See [private examples and errors](STUDENT_INTEGRATION_CONTRACT.md) and [events](WEBSOCKET_EVENTS.md).
 
-### Member 3 — Core Engine, Payments & Delivery
+| Role | Methods and paths | Purpose |
+|---|---|---|
+| Restaurant | GET /restaurants/demands, PATCH /restaurants/me, POST /restaurants/profitability/calculate, GET /forecast | Synthetic inbox, settings, illustrative planning and forecasts |
+| Restaurant | POST /offers, PATCH /offers/{id}, GET /kitchen/batches, PATCH /kitchen/{id}/status | Publish or edit terms and prepare paid orders |
+| Student, restaurant, admin | GET /offers, /offers/{id}, /pricing/{offer_id} | Offer details and versioned aggregate |
+| Student | POST /commitments, GET /commitments/me, PATCH or DELETE /commitments/{id} | Private authorization and withdrawal |
+| Student | GET /orders, /orders/{id} | Order items, status, payment and delivery history |
+| Participant, owning restaurant or admin | GET /batches/{id} | Aggregate frozen terms |
+| Admin | POST /batches/{id}/lock or /batches/{id}/settle | Deadline and settlement |
+| Owner or admin | POST /orders/{id}/simulate | Capture or fail. Only admin can refund or release |
+| Admin | GET /admin/operations, POST /admin/restaurants/{id}?approved=true, POST /admin/demo | Operational tables, demo moderation and sandbox controls |
+| Admin | POST /deliveries/plan/{batch_id}?rider_user_id=3 | Plan trips for a verified rider |
+| Delivery | GET /deliveries/trips, POST /deliveries/availability?available=true, POST /deliveries/trips/{id} | Work queue and transitions |
 
-- **`POST /api/v1/commitments`** (`STUDENT`, CSRF)
-  - Request: `{"offer_id": 201, "quantity": 1, "max_unit_price_paise": 8000, "allow_conditional": true}`
-  - Response: Private commitment status (`ACTIVE` or `PENDING_THRESHOLD`); triggers `price.updated` WS event.
-- **`DELETE /api/v1/commitments/{id}`** (`STUDENT` owner only, CSRF)
-  - Purpose: Withdraw before offer closing and recalculate tier.
-- **`GET /api/v1/pricing/{offer_id}`** (`STUDENT`, `RESTAURANT`, `ADMIN`)
-  - Purpose: Return authoritative versioned pricing snapshot (never leaks private caps).
-- **`POST /api/v1/batches/{id}/lock`** (`ADMIN` or scheduled lock service, CSRF)
-  - Purpose: Transactional lock of batch price and quantity at cutoff.
-- **`GET /api/v1/orders`** (`STUDENT`, `ADMIN`)
-  - Purpose: List locked student orders.
-- **`POST /api/v1/payments/simulate`** (`STUDENT`, CSRF)
-  - Purpose: Idempotent simulated payment capture (`mode: "SIMULATED"`).
-- **`POST /api/v1/refunds/simulate`** (`ADMIN`, CSRF)
-  - Purpose: Simulated refund for cancelled/failed batches.
-- **`GET /api/v1/deliveries`** (`DELIVERY`, `ADMIN`)
-  - Purpose: List consolidated campus delivery batches.
-- **`PATCH /api/v1/deliveries/{id}/status`** (`DELIVERY` assigned rider, CSRF)
-  - Purpose: Record `PICKED_UP` and `DELIVERED` at campus collection point.
-- **`GET /api/v1/admin/analytics`** (`ADMIN`)
-  - Purpose: Aggregated platform GMV, savings, and batch efficiency metrics.
+Use status PREPARING or READY_FOR_PICKUP in a kitchen PATCH. For delivery send status, quantity on pickup and code on handover. See [delivery states](DELIVERY_SYSTEM.md). Swagger contains request schemas.

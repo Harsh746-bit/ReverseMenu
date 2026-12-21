@@ -1,4 +1,4 @@
-# ReverseMenu — Project Status (Phase 01 Foundation)
+# ReverseMenu — Project Status
 
 ## 1. Completed Functionality
 
@@ -15,8 +15,10 @@
 - **Swiggy MCP Adapter (`MCP_MODE=mock`):** Returns synthetic `Mock` diagnostics and `mock.catalog.ping` tool; no real Swiggy endpoints or orders.
 - **Landing Page Price Simulator:** Illustrative client-side simulator for Maharaja Veg Thali (43 -> 50 participants, ₹84 -> ₹79).
 
-## 3. Planned Functionality (Phase 02+)
+## 3. Integrated marketplace
 
-- **Member 1:** Student demand creation (manual + NLP), AI demand clustering/matching, live rooms, voting, recommendations, budget/savings tracking.
-- **Member 2:** Campus demand inbox, tiered offer editor, offer ranking, kitchen batch prep management, demand forecasting.
-- **Member 3:** Dynamic pricing engine, conditional commitments, transactional batch locking, simulated payments/refunds, delivery batching & tracking, full admin analytics, live WebSocket broadcasts.
+Restaurant offers, tier calculations, student commitments, order locking, simulation, kitchen, events, rider workflow, admin console and the synthetic forecast benchmark are implemented on feature/pricing-engine. See [progress](CODEX_PROGRESS.md) and [review](REVIEW.md).
+
+## 4. Pending
+
+Member 1 owns demand creation, aggregation, recommendations and student UI consumption. Live MCP, hosted verification, real financial services, physical handover identity and cross-offer route optimization remain outside the verified demonstration.

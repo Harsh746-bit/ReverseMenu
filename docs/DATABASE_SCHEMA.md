@@ -11,15 +11,15 @@
 
 | Table | Owner | Purpose | Key Constraints & Indexes |
 | --- | --- | --- | --- |
-| `roles` | Member 3 | Role catalog (`STUDENT`, `RESTAURANT`, `DELIVERY`, `ADMIN`) | `name` unique, indexed |
-| `users` | Member 3 | Central user accounts across all roles | `email` unique & indexed, FK `role_id -> roles.id` |
-| `sessions` | Member 3 | Server-managed opaque sessions | `hashed_session_token` unique & indexed, `expires_at` indexed, FK `user_id -> users.id` |
-| `audit_logs` | Member 3 | Security and system audit trail | `actor_user_id`, `action`, `created_at` indexed |
-| `campuses` | Member 3 | Supported college campuses (e.g., MITAOE) | `name` unique |
-| `collection_points` | Member 3 | Campus drop-off points (`Hostel Gate`, `Main Gate`, etc.) | FK `campus_id -> campuses.id`, indexed |
+| `roles` | Harsh | Role catalog (`STUDENT`, `RESTAURANT`, `DELIVERY`, `ADMIN`) | `name` unique, indexed |
+| `users` | Harsh | Central user accounts across all roles | `email` unique & indexed, FK `role_id -> roles.id` |
+| `sessions` | Harsh | Server-managed opaque sessions | `hashed_session_token` unique & indexed, `expires_at` indexed, FK `user_id -> users.id` |
+| `audit_logs` | Harsh | Security and system audit trail | `actor_user_id`, `action`, `created_at` indexed |
+| `campuses` | Harsh | Supported college campuses (e.g., MITAOE) | `name` unique |
+| `collection_points` | Harsh | Campus drop-off points (`Hostel Gate`, `Main Gate`, etc.) | FK `campus_id -> campuses.id`, indexed |
 | `student_profiles` | Member 1 / 3 | Campus, collection point, diet, and budget caps in paise | `user_id` unique FK, `monthly_budget_paise >= 0`, `preferred_meal_budget_paise >= 0` |
-| `restaurant_profiles` | Member 2 / 3 | Kitchen name, cuisine, address, capacity, availability | `user_id` unique FK, `maximum_capacity > 0` |
-| `delivery_partner_profiles` | Member 3 | Vehicle type, carrying capacity, availability | `user_id` unique FK, `maximum_meal_capacity > 0` |
+| `restaurant_profiles` | Harsh / 3 | Kitchen name, cuisine, address, capacity, availability | `user_id` unique FK, `maximum_capacity > 0` |
+| `delivery_partner_profiles` | Harsh | Vehicle type, carrying capacity, availability | `user_id` unique FK, `maximum_meal_capacity > 0` |
 
 ## 3. Entity Relationship Diagram (Implemented vs. Planned)
 
@@ -44,24 +44,20 @@ erDiagram
 - `demand_clusters`: `id`, `campus_id` (FK), `cluster_label`, `total_participants`, `median_budget_paise`, `window_start`, `window_end`, `status`.
 - `demand_participants`: `id`, `cluster_id` (FK), `demand_id` (FK), `student_user_id` (FK), `joined_at`. Unique `(cluster_id, student_user_id)`.
 
-### Member 2 (Restaurant & Marketplace)
-- `restaurant_offers`: `id`, `restaurant_profile_id` (FK), `demand_cluster_id` (FK nullable), `title`, `description`, `dietary_tag`, `reference_price_paise`, `maximum_capacity`, `minimum_quantity`, `prep_time_minutes`, `closes_at`, `status` (`DRAFT`, `OPEN`, `LOCKED`, `CANCELLED`, `COMPLETED`), `version`.
+### Harsh — Restaurant migration 20261221_0002
+- `restaurant_offers`: `id`, `restaurant_profile_id` (FK), `demand_cluster_id` (nullable external ID), `title`, `description`, `dietary_tag`, `reference_price_paise`, `maximum_capacity`, `minimum_quantity`, `prep_time_minutes`, `closes_at`, `status` (`DRAFT`, `OPEN`, `LOCKED`, `CANCELLED`, `COMPLETED`), `version`.
 - `offer_items`: `id`, `offer_id` (FK), `item_name`, `quantity_per_meal`, `unit`.
 - `price_tiers`: `id`, `offer_id` (FK), `minimum_quantity`, `unit_price_paise`. Unique `(offer_id, minimum_quantity)`, check `unit_price_paise > 0`.
 - `kitchen_batches`: `id`, `offer_id` (FK), `locked_quantity`, `status` (`PENDING`, `PREPARING`, `READY_FOR_PICKUP`, `HANDED_OVER`), `updated_at`.
 - `demand_forecasts`: `id`, `campus_id` (FK), `restaurant_profile_id` (FK), `forecast_date`, `predicted_meals`, `confidence_score`, `is_demo`.
 
-### Member 3 (Core Engine, Payments & Delivery)
-- `commitments`: `id`, `offer_id` (FK), `student_user_id` (FK), `quantity`, `max_unit_price_paise`, `allow_conditional`, `status` (`ACTIVE`, `PENDING_THRESHOLD`, `WITHDRAWN`, `LOCKED`, `CANCELLED`), `created_at`, `updated_at`. Unique active `(offer_id, student_user_id)`.
-- `order_batches`: `id`, `offer_id` (FK unique), `locked_unit_price_paise`, `locked_quantity`, `total_value_paise`, `status` (`LOCKED`, `PAYMENT_PENDING`, `PAID`, `FAILED`, `FULFILLED`), `locked_at`.
-- `orders`: `id`, `order_batch_id` (FK), `commitment_id` (FK), `student_user_id` (FK), `unit_price_paise`, `quantity`, `total_paise`, `status`.
-- `payments`: `id`, `order_id` (FK), `idempotency_key` (unique), `amount_paise`, `mode` (`SIMULATED`), `status` (`PENDING`, `SUCCEEDED`, `FAILED`), `created_at`.
-- `refunds`: `id`, `payment_id` (FK), `amount_paise`, `reason`, `status` (`PENDING`, `COMPLETED`), `created_at`.
-- `restaurant_settlements`: `id`, `order_batch_id` (FK), `restaurant_profile_id` (FK), `gross_paise`, `platform_fee_paise`, `net_payout_paise`, `status`.
-- `delivery_batches`: `id`, `order_batch_id` (FK), `collection_point_id` (FK), `total_meals`, `status`.
-- `delivery_assignments`: `id`, `delivery_batch_id` (FK), `delivery_partner_id` (FK), `pickup_code`, `status` (`ASSIGNED`, `PICKED_UP`, `DELIVERED`), `updated_at`.
-- `notifications`: `id`, `user_id` (FK), `title`, `body`, `is_read`, `created_at`.
-- `integration_logs`: `id`, `provider` (`SWIGGY_MCP`), `mode`, `operation`, `status`, `payload_summary`, `created_at`.
+### Harsh — Fulfilment migration 20261221_0003
+
+- commitments references users and offers. One live student and offer pair and one request key per student and offer. Pricing history is unique by offer and snapshot version.
+- order_batches uses the offer ID as PK. Immutable terms carry meal items, tier schedule, route and delivery window. orders references a unique commitment. order_items and order_status_history reference the order.
+- payments has one authorization per order. financial_ledger_entries has a unique reference and per-payment key. refunds references a unique ledger entry. restaurant_settlements is unique per batch.
+- delivery_trips uses unique batch and sequence, with a partial unique index on active riders. market_events carries room, offer, event and sanitized data.
+- restaurant_offers gains collection_point_id, delivery_start, delivery_end and unique nullable scenario. Legacy rows are preserved. See the [exact migration](../database/migrations/versions/20261221_0003_marketplace.py) for constraints and indexes.
 
 ## 5. Migration Commands
 
