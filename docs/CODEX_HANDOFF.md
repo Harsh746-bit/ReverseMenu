@@ -1,2 +1,1 @@
-# ReverseMenu handoff
-Harsh owns the restaurant and core integration on feature/pricing-engine. See CODEX_PROGRESS.md for state. Next implement cheapest feasible tier, serialized by offer. Preserve student paths and .env. Docker ports 5174 and 8000. Use PostgreSQL test fixtures only.
+Harsh • feature/pricing-engine from e7b0b58. Migration 0003 applied. Run docker compose exec -T backend python -m pytest -q. Development scenario via python -m database.seeds.scenario inside backend. Next exercise delivery, dashboards, forecasts and integration. See CODEX_PROGRESS.md.

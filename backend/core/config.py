@@ -55,6 +55,10 @@ class Settings(BaseSettings):
     MCP_API_KEY: str = ""
     MCP_TIMEOUT_SECONDS: float = Field(default=10.0, ge=1.0, le=60.0)
 
+    SIM_FEE: int = Field(1000,ge=0)
+    SIM_DELIVERY: int = Field(500,ge=0)
+    SIM_TAX: int = Field(200,ge=0)
+    SIM_VARIABLE_COST: int = Field(4800,ge=0)
     DEMO_ACCOUNTS_ENABLED: bool = True
     DEMO_STUDENT_PASSWORD: str = "StudentDemo@123"
     DEMO_RESTAURANT_PASSWORD: str = "RestaurantDemo@123"

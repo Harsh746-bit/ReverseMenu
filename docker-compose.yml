@@ -31,7 +31,7 @@ services:
     env_file:
       - .env
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-reversemenu}:${POSTGRES_PASSWORD:-reversemenu_dev_pass}@postgres:5432/${POSTGRES_DB:-reversemenu}
+      DATABASE_URL: &dburl postgresql+psycopg://${POSTGRES_USER:-reversemenu}:${POSTGRES_PASSWORD:-reversemenu_dev_pass}@postgres:5432/${POSTGRES_DB:-reversemenu}
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     volumes:
@@ -50,6 +50,21 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
+    networks:
+      - reversemenu-net
+
+  deadlines:
+    image: reversemenu-backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: *dburl
+    volumes:
+      - ./backend:/app/backend
+    command: python -m backend.orders.worker
+    depends_on:
+      backend:
+        condition: service_healthy
     networks:
       - reversemenu-net
 

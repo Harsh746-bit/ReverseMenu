@@ -7,3 +7,4 @@ feature/pricing-engine integrates all dependent phases from e7b0b58. Restaurant 
 - BLOCKED live MCP pending authorized specifications. Student demand module empty. GitHub CLI missing.
 - REQUIRES REVIEW final diff and tests before PR. No PR yet.
 COMPLETED additive migration 0003 on isolated and development databases. Created allocation, commitment, order schema and event outbox. Updated offer validation, profile refresh, Alembic registry and API wiring. Baseline 13 and pricing 15 PASSED. Next integrate order lock.
+COMPLETED 4f13083 and order, payment, kitchen, demo services. 31 backend tests PASSED including simultaneous deadline and final slot. Worker added in Compose. IN PROGRESS delivery, events and operations.

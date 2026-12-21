@@ -281,7 +281,7 @@ def update_offer(db: Session, user: User, offer_id: int, payload: OfferUpdateReq
 
 def _to_kitchen_batch_out(batch: KitchenBatch) -> KitchenBatchOut:
     qty = batch.locked_quantity
-    is_confirmed = batch.offer.status == "LOCKED" and qty > 0
+    is_confirmed = batch.offer.status in {"LOCKED", "COMPLETED"} and qty > 0
     prep_items = [
         KitchenPrepItem(
             item_name=item.item_name,
@@ -322,7 +322,19 @@ def update_kitchen_batch_status(
     if batch.restaurant_profile_id != profile.id:
         raise AuthorizationError("You do not have permission to update another restaurant's kitchen batch.")
 
-    if batch.offer.status != "LOCKED" or batch.locked_quantity <= 0:
+    from backend.orders.models import Batch
+    from backend.orders.service import advance
+
+    o = locked(db, batch.offer_id)
+    db.refresh(batch)
+    b = db.get(Batch, o.id)
+    if (
+        not b
+        or b.status not in {"PAYMENT_CONFIRMED", "PREPARING", "READY_FOR_PICKUP"}
+        or b.quantity != batch.locked_quantity
+        or o.status != "LOCKED"
+        or b.quantity <= 0
+    ):
         raise AppException(
             code="BATCH_NOT_CONFIRMED",
             message=(
@@ -340,6 +352,15 @@ def update_kitchen_batch_status(
             status_code=400,
         )
 
+    if payload.status == "HANDED_OVER":
+        raise AppException("PICKUP_REQUIRED", "The assigned rider must verify pickup.")
+    advance(
+        db,
+        o,
+        b,
+        payload.status,
+        "preparation.started" if payload.status == "PREPARING" else "preparation.completed",
+    )
     batch.status = payload.status
     if payload.notes is not None:
         batch.notes = payload.notes.strip()

@@ -174,11 +174,18 @@ def test_kitchen_batch_transitions_profitability_and_forecast(
 ) -> None:
     csrf = _login_restaurant(client)
 
+    from backend.admin.demo import seed, add
+    from backend.orders.service import close, orders, kitchen
+    from backend.payments.service import transact
+
+    offer = seed(db_session, "kitchen")
+    add(db_session, offer, 1, 8400, 50)
+    db_session.commit()
     batches_res = client.get("/api/v1/kitchen/batches")
     assert batches_res.status_code == 200
     batches = batches_res.json()["data"]
     assert len(batches) >= 1
-    batch_id = batches[0]["id"]
+    batch_id = kitchen(db_session, offer.id).id
 
     # Verify preparation is BLOCKED while batch is provisional/unconfirmed
     blocked_res = client.patch(
@@ -192,8 +199,17 @@ def test_kitchen_batch_transitions_profitability_and_forecast(
     # Simulate LOCKED offer with 50 confirmed meals and verify 50 * 3 = 150 rotis calculation
     db_batch = db_session.get(KitchenBatch, batch_id)
     assert db_batch is not None
-    db_batch.offer.status = "LOCKED"
-    db_batch.locked_quantity = 50
+    close(db_session, offer.id, demo_clock=True)
+    db_session.commit()
+    assert (
+        client.patch(
+            f"/api/v1/kitchen/{batch_id}/status",
+            json={"status": "PREPARING"},
+            headers={CSRF_HEADER_NAME: csrf},
+        ).status_code
+        == 400
+    )
+    transact(db_session, offer, orders(db_session, offer.id)[0], "capture", "kitchen")
     db_session.commit()
 
     prep_res = client.patch(

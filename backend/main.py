@@ -5,6 +5,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from backend.pricing.router import router as pricing_router
 from backend.commitments.router import router as commitments_router
+from backend.orders.router import router as orders_router
+from backend.admin.demo import router as demo_router
 from backend.admin.router import router as admin_router
 from backend.authentication.router import router as auth_router
 from backend.core.config import get_settings
@@ -55,11 +57,13 @@ def create_app() -> FastAPI:
     api_v1.include_router(forecasting_router)
     api_v1.include_router(deliveries_router)
     api_v1.include_router(admin_router)
+    api_v1.include_router(demo_router)
     api_v1.include_router(mcp_router)
     api_v1.include_router(ws_router)
 
     api_v1.include_router(pricing_router)
     api_v1.include_router(commitments_router)
+    api_v1.include_router(orders_router)
     application.include_router(api_v1)
     return application
 
