@@ -73,7 +73,6 @@ export function LoginPage() {
             <ArrowLeft className="h-4 w-4" />
             Back to home
           </Link>
-          <Badge variant="orange">Phase 01 Auth</Badge>
         </div>
 
         <Card className="p-6 sm:p-8 shadow-elevated">
