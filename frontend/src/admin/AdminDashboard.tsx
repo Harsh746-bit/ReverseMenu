@@ -14,6 +14,7 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { SwitchDemoRoleButton } from "@/shared/DemoPortal";
 import { money, read, useAction, useRoom } from "@/services/market";
 import { extractApiErrorMessage } from "@/services/apiClient";
 import { profileService } from "@/services/profileService";
@@ -399,10 +400,13 @@ export function AdminDashboard() {
           <Menu size={18} />
         </button>
         <b>ReverseMenu / Admin</b>
-        <button onClick={() => void logout()}>
-          <LogOut size={15} />
-          Sign out
-        </button>
+        <div className="flex items-center gap-2 ml-auto">
+          <SwitchDemoRoleButton />
+          <button onClick={() => void logout()}>
+            <LogOut size={15} />
+            Sign out
+          </button>
+        </div>
       </header>
       <main className="mx-auto max-w-[1440px] space-y-5 p-4 md:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3">

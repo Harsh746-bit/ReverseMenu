@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { Avatar, Badge, Button } from "@/components";
 import { useAuth } from "@/hooks/useAuth";
+import { SwitchDemoRoleButton } from "@/shared/DemoPortal";
 import type { RestaurantProfileData } from "@/types/api";
 import { cn } from "@/utils/cn";
 
@@ -308,6 +309,7 @@ export function RestaurantShell({
 
               {profile && (
                 <>
+                  <SwitchDemoRoleButton className="hidden sm:inline-flex" />
                   <Button
                     variant={profile.is_available ? "outline" : "primary"}
                     size="sm"

@@ -27,6 +27,7 @@ import { apiClient, extractApiErrorMessage } from "@/services/apiClient";
 import { read, money, useRoom } from "@/services/market";
 import { useAuth } from "@/hooks/useAuth";
 import { getDishImage } from "@/restaurant/assets/foodImages";
+import { SwitchDemoRoleButton } from "@/shared/DemoPortal";
 import { Preferences } from "./Preferences";
 import type { OfferItemInput as Item } from "@/restaurant/types";
 import "./student.css";
@@ -877,6 +878,7 @@ export function StudentDashboard() {
         </nav>
 
         <div className="s-head-actions">
+          <SwitchDemoRoleButton />
           <button
             className="s-icon-pill"
             aria-label="Notifications"

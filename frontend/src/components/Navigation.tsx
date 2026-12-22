@@ -4,6 +4,7 @@ import { LogOut, Menu, UtensilsCrossed, X } from "lucide-react";
 import { Avatar, Badge } from "@/components/DataDisplay";
 import { Button } from "@/components/Button";
 import { useAuth } from "@/hooks/useAuth";
+import { SwitchDemoRoleButton } from "@/shared/DemoPortal";
 import { cn } from "@/utils/cn";
 
 export interface NavItem {
@@ -58,6 +59,7 @@ export function Navbar({
 
       {user && (
         <div className="flex items-center gap-3">
+          <SwitchDemoRoleButton className="hidden sm:inline-flex" />
           <Badge variant="orange" className="hidden sm:inline-flex">
             {user.role}
           </Badge>
@@ -133,7 +135,7 @@ export function Sidebar({
       </nav>
 
       <div className="border-t border-[#E5E7EB] p-4">
-        <p className="text-xs font-medium text-[#71717A]">Phase 01 Foundation</p>
+        <p className="text-xs font-medium text-[#71717A]">ReverseMenu Campus Marketplace</p>
         <p className="mt-0.5 text-[11px] text-[#71717A]">Swiggy Food for Thought 2.0 Prototype</p>
       </div>
     </aside>
