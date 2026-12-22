@@ -16,7 +16,7 @@ const loginSchema = z.object({
 
 type LoginFormValues = z.infer<typeof loginSchema>;
 
-const DEMO_ACCOUNTS_ENABLED = import.meta.env.DEV && import.meta.env.VITE_DEMO_ACCOUNTS_ENABLED !== "false";
+const DEMO_ACCOUNTS_ENABLED = import.meta.env.VITE_DEMO_ACCOUNTS_ENABLED !== "false";
 
 const DEMO_CREDENTIALS = [
   { role: "Student", email: "student@example.test", password: "StudentDemo@123" },
@@ -56,10 +56,11 @@ export function LoginPage() {
     }
   };
 
-  const fillDemoAccount = (email: string, password: string) => {
+  const fillDemoAccount = async (email: string, password: string) => {
     setServerError(null);
     setValue("email", email, { shouldValidate: true });
     setValue("password", password, { shouldValidate: true });
+    await onSubmit({ email, password });
   };
 
   return (
@@ -133,12 +134,12 @@ export function LoginPage() {
             <div className="mt-6 border-t border-[#E5E7EB] pt-5">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-semibold uppercase tracking-wider text-[#71717A]">
-                  Development Demo Accounts
+                  Quick Demo Login
                 </p>
-                <Badge variant="neutral">Dev Only</Badge>
+                <Badge variant="neutral">1-Click</Badge>
               </div>
               <p className="mt-1 text-xs text-[#71717A]">
-                Click a role below to prefill local development credentials.
+                Click a role below to sign in immediately for review.
               </p>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 {DEMO_CREDENTIALS.map((acc) => (

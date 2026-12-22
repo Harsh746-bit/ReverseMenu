@@ -29,7 +29,7 @@ export function AnalyticsPage({
         <StatCard
           label="Published Offers"
           value={offers.length}
-          hint="Stored in PostgreSQL"
+          hint="Live campus offers"
         />
         <StatCard
           label="Confirmed Batches"

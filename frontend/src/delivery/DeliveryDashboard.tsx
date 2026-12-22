@@ -6,6 +6,7 @@ import { profileService } from "@/services/profileService";
 import { extractApiErrorMessage } from "@/services/apiClient";
 import { read, useRoom, useAction, money } from "@/services/market";
 import { LoadingSkeleton, ErrorState } from "@/components";
+import { SwitchDemoRoleButton } from "@/shared/DemoPortal";
 import "@/admin/operations.css";
 
 type Trip = {
@@ -193,10 +194,13 @@ export function DeliveryDashboard() {
             <Bike color="#fc8019" />
             ReverseMenu · Rider
           </b>
-          <button onClick={() => void logout()}>
-            <LogOut size={15} />
-            Sign out
-          </button>
+          <div className="flex items-center gap-2">
+            <SwitchDemoRoleButton />
+            <button onClick={() => void logout()}>
+              <LogOut size={15} />
+              Sign out
+            </button>
+          </div>
         </div>
       </header>
       <main className="mx-auto max-w-2xl space-y-5 p-4 sm:p-6">

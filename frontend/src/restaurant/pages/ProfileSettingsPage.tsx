@@ -51,7 +51,7 @@ export function ProfileSettingsPage({
               {mode === "profile" ? "Restaurant Partner Profile" : "Kitchen & Availability Settings"}
             </h2>
             <p className="text-xs text-[#667085]">
-              Persisted directly to PostgreSQL via PATCH /api/v1/restaurants/me.
+              Updates apply immediately to new campus offers.
             </p>
           </div>
           <Badge variant="success">{profile.verification_status}</Badge>
