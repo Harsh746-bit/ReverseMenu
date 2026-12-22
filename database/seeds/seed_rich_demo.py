@@ -441,7 +441,7 @@ def run_rich_seed() -> dict:
             sequence=1,
             rider_id=rider.id,
             quantity=12,
-            status="DISPATCHED",
+            status="ARRIVED_AT_CAMPUS",
             code="482910",
             expires=now + timedelta(hours=2),
         )
