@@ -64,6 +64,7 @@ export interface CollectionPointItem {
 }
 
 export interface StudentProfileData {
+  hostel?:string; restrictions?:string;
   id: number;
   user_id: number;
   full_name: string;

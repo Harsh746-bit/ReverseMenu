@@ -1,6 +1,6 @@
 # ReverseMenu — Development Setup Guide (Windows PowerShell)
 
-Follow these steps on **any of the three team laptops** to clone, configure, and run ReverseMenu using Docker Desktop.
+Follow these steps on **a development laptop** to clone, configure, and run ReverseMenu using Docker Desktop.
 
 ## Prerequisites
 
@@ -16,16 +16,12 @@ git clone --branch develop https://github.com/Harsh746-bit/ReverseMenu.git
 Set-Location ReverseMenu
 ```
 
-### 2. Confirm branch and create your personal feature branch
+### 2. Confirm branch
+
 ```powershell
-git branch -a
-# Run ONLY your own line once:
-# Member 1:
-git switch --no-track -c feature/student-ai origin/develop
-# Member 2:
-git switch --no-track -c feature/restaurant origin/develop
-# Member 3:
-git switch --no-track -c feature/core-mcp origin/develop
+git status -sb
+git fetch origin
+git branch -avv
 ```
 
 ### 3. Initialize `.env` from `.env.example`

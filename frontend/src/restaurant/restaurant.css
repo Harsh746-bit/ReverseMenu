@@ -1,0 +1,23 @@
+/* Restaurant-scoped styles (does not affect student screens or global app styles) */
+
+.rm-dark-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+
+.rm-dark-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.rm-dark-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.rm-dark-scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+
+.rm-dark-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(148, 163, 184, 0.55);
+}

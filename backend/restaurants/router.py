@@ -1,33 +1,28 @@
-"""Restaurant profile endpoints."""
+"""Restaurant partner profile, campus demand inbox, and profitability endpoints."""
 
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from backend.authentication.models import User
 from backend.core.constants import RoleName
-from backend.core.dependencies import get_db, require_roles
-from backend.core.exceptions import NotFoundError
+from backend.core.dependencies import get_db, require_roles, verify_csrf
 from backend.core.schemas import SuccessResponse
-from backend.restaurants.models import RestaurantProfile
+from backend.restaurants.schemas import (
+    AnonymizedDemandCluster,
+    ProfitabilityRequest,
+    ProfitabilityResult,
+    RestaurantProfileData,
+    RestaurantProfileUpdateRequest,
+)
+from backend.restaurants.service import (
+    calculate_profitability,
+    get_my_restaurant_data,
+    list_anonymized_campus_demands,
+    update_my_restaurant_profile,
+)
 
 
 router = APIRouter(prefix="/restaurants", tags=["Restaurants"])
-
-
-class RestaurantProfileData(BaseModel):
-    id: int
-    user_id: int
-    owner_name: str
-    email: str
-    restaurant_name: str
-    address: str
-    cuisine_type: str
-    maximum_capacity: int
-    verification_status: str
-    is_available: bool
-    is_demo: bool
 
 
 @router.get("/me", response_model=SuccessResponse[RestaurantProfileData])
@@ -35,23 +30,49 @@ def get_my_restaurant_profile(
     current_user: User = Depends(require_roles(RoleName.RESTAURANT)),
     db: Session = Depends(get_db),
 ) -> SuccessResponse[RestaurantProfileData]:
-    profile = db.scalar(select(RestaurantProfile).where(RestaurantProfile.user_id == current_user.id))
-    if profile is None:
-        raise NotFoundError("Restaurant profile not found")
+    return SuccessResponse(
+        data=get_my_restaurant_data(db, current_user),
+        message="Restaurant profile retrieved",
+    )
+
+
+@router.patch(
+    "/me",
+    response_model=SuccessResponse[RestaurantProfileData],
+    dependencies=[Depends(verify_csrf)],
+)
+def patch_my_restaurant_profile(
+    payload: RestaurantProfileUpdateRequest,
+    current_user: User = Depends(require_roles(RoleName.RESTAURANT)),
+    db: Session = Depends(get_db),
+) -> SuccessResponse[RestaurantProfileData]:
+    return SuccessResponse(
+        data=update_my_restaurant_profile(db, current_user, payload),
+        message="Restaurant profile updated",
+    )
+
+
+@router.get("/demands", response_model=SuccessResponse[list[AnonymizedDemandCluster]])
+def get_campus_demand_inbox(
+    db: Session = Depends(get_db),
+    dietary_tag: str | None = Query(default=None),
+    _current_user: User = Depends(require_roles(RoleName.RESTAURANT)),
+) -> SuccessResponse[list[AnonymizedDemandCluster]]:
+    from backend.demands.router import inbox
 
     return SuccessResponse(
-        data=RestaurantProfileData(
-            id=profile.id,
-            user_id=current_user.id,
-            owner_name=current_user.full_name,
-            email=current_user.email,
-            restaurant_name=profile.restaurant_name,
-            address=profile.address,
-            cuisine_type=profile.cuisine_type,
-            maximum_capacity=profile.maximum_capacity,
-            verification_status=profile.verification_status,
-            is_available=profile.is_available,
-            is_demo=profile.is_demo,
-        ),
-        message="Restaurant profile retrieved",
+        data=inbox(db, dietary_tag, _current_user.is_demo)
+        + list_anonymized_campus_demands(dietary_tag=dietary_tag),
+        message="Anonymized campus demand inbox retrieved",
+    )
+
+
+@router.post("/profitability/calculate", response_model=SuccessResponse[ProfitabilityResult])
+def compute_profitability(
+    payload: ProfitabilityRequest,
+    _current_user: User = Depends(require_roles(RoleName.RESTAURANT)),
+) -> SuccessResponse[ProfitabilityResult]:
+    return SuccessResponse(
+        data=calculate_profitability(payload),
+        message="Contribution margin calculated",
     )

@@ -1,0 +1,10 @@
+**
+!backend/
+!backend/**
+!database/
+!database/**
+!alembic.ini
+**/__pycache__
+**/.env*
+**/*.key
+**/*.pem

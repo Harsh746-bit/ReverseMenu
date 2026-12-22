@@ -18,9 +18,9 @@ flowchart LR
     Browser -->|Authenticated WS| WS["WebSocket Manager (/api/v1/ws/rooms/{id})"]
     API --> Core["backend/core (Config, Security, DB, Exceptions)"]
     API --> Auth["backend/authentication (Argon2id + HttpOnly Sessions)"]
-    API --> M1["Member 1 Modules (students, demands, recommendations)"]
-    API --> M2["Member 2 Modules (restaurants, offers, forecasting)"]
-    API --> M3["Member 3 Modules (pricing, commitments, orders, payments, deliveries, admin)"]
+    API --> M1["Campus marketplace (students, demands, recommendations)"]
+    API --> M2["Harsh Modules (restaurants, offers, forecasting)"]
+    API --> M3["Harsh Modules (pricing, commitments, orders, payments, deliveries, admin)"]
     API --> MCP["backend/integrations/mcp (Swiggy MCP Adapter - Mock Mode)"]
     Auth --> DB[("PostgreSQL 16")]
     M1 --> DB

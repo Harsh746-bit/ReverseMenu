@@ -1,82 +1,85 @@
-"""Extensible authenticated WebSocket manager for Phase 02+ real-time events."""
+"""Credentialed room stream backed by the committed PostgreSQL outbox."""
 
-from collections import defaultdict
-import logging
-from typing import Any
-
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect, status
-
-from backend.core.constants import SESSION_COOKIE_NAME
+import asyncio
+from datetime import timedelta
+from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from sqlalchemy import select, func
+from starlette.concurrency import run_in_threadpool
+from backend.authentication.repository import get_active_session_by_token_hash
 from backend.core.database import SessionLocal
+from backend.core.constants import SESSION_COOKIE_NAME
 from backend.core.security import hash_session_token
+from backend.core.config import get_settings
+from backend.orders.models import Event
+from backend.offers.models import RestaurantOffer, utcnow
 
-
-logger = logging.getLogger("reversemenu.websocket")
 ws_router = APIRouter(tags=["WebSocket"])
 
 
-class ConnectionManager:
-    """In-memory topic-scoped WebSocket connection registry (Phase 01 foundation)."""
-
-    def __init__(self) -> None:
-        self._rooms: dict[str, set[WebSocket]] = defaultdict(set)
-
-    async def connect(self, room: str, websocket: WebSocket) -> None:
-        await websocket.accept()
-        self._rooms[room].add(websocket)
-
-    def disconnect(self, room: str, websocket: WebSocket) -> None:
-        self._rooms[room].discard(websocket)
-        if not self._rooms[room]:
-            self._rooms.pop(room, None)
-
-    async def broadcast_event(self, room: str, payload: dict[str, Any]) -> None:
-        """Broadcast a sanitized public event envelope to room subscribers."""
-        dead: list[WebSocket] = []
-        for ws in list(self._rooms.get(room, set())):
-            try:
-                await ws.send_json(payload)
-            except Exception:
-                dead.append(ws)
-        for ws in dead:
-            self.disconnect(room, ws)
-
-
-ws_manager = ConnectionManager()
+def read(token, room, cursor):
+    with SessionLocal() as db:
+        s = get_active_session_by_token_hash(db, hash_session_token(token))
+        now = utcnow()
+        if (
+            not s
+            or not s.user.is_active
+            or (s.user.is_demo and not get_settings().DEMO_ACCOUNTS_ENABLED)
+            or s.expires_at <= now
+            or s.last_activity_at + timedelta(minutes=get_settings().SESSION_IDLE_TIMEOUT_MINUTES) <= now
+        ):
+            return None
+        role = s.user.role.name
+        allowed = room == f"user-{s.user_id}" or (room == "admin" and role == "ADMIN")
+        oid = room.removeprefix("offer-")
+        if (
+            room.startswith("offer-")
+            and oid.isascii()
+            and oid.isdigit()
+            and len(oid) <= 9
+            and role in ("ADMIN", "STUDENT", "RESTAURANT")
+        ):
+            offer = db.get(RestaurantOffer, int(oid))
+            allowed = offer and (not offer.scenario or role == "ADMIN")
+        if not allowed:
+            return None
+        if cursor is None:
+            return [
+                dict(
+                    event="connection.established",
+                    version=db.scalar(select(func.max(Event.id))) or 0,
+                    data={"refresh": True},
+                )
+            ]
+        stmt = select(Event).where(Event.room == room, Event.id > cursor).order_by(Event.id).limit(100)
+        return [dict(event=e.name, offer_id=e.offer_id, version=e.id, data=e.data) for e in db.scalars(stmt)]
 
 
 @ws_router.websocket("/ws/rooms/{room_id}")
-async def room_websocket(websocket: WebSocket, room_id: str) -> None:
-    """Minimal authenticated WebSocket endpoint for future real-time offer/price updates."""
-    raw_token = websocket.cookies.get(SESSION_COOKIE_NAME)
-    if not raw_token:
-        await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+async def room_websocket(websocket: WebSocket, room_id: str):
+    token = websocket.cookies.get(SESSION_COOKIE_NAME)
+    if not token or websocket.headers.get("origin") not in get_settings().CORS_ORIGINS:
+        await websocket.close(code=1008)
         return
-
-    from backend.authentication.repository import get_active_session_by_token_hash
-
-    db = SessionLocal()
+    cursor = None
     try:
-        session = get_active_session_by_token_hash(db, hash_session_token(raw_token))
-        if session is None or not session.user.is_active:
-            await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
-            return
-    finally:
-        db.close()
-
-    await ws_manager.connect(room_id, websocket)
-    try:
-        await websocket.send_json(
-            {
-                "event": "connection.established",
-                "room_id": room_id,
-                "version": 1,
-                "data": {"status": "subscribed"},
-            }
-        )
         while True:
-            msg = await websocket.receive_text()
-            if msg == "ping":
-                await websocket.send_json({"event": "pong", "room_id": room_id, "version": 1, "data": {}})
+            events = await run_in_threadpool(read, token, room_id, cursor)
+            if events is None:
+                await websocket.close(code=1008)
+                return
+            if cursor is None:
+                await websocket.accept()
+            for item in events:
+                cursor = item["version"]
+                await websocket.send_json(dict(item, room_id=room_id))
+            try:
+                msg = await asyncio.wait_for(websocket.receive_text(), 1)
+                if msg == "ping":
+                    await websocket.send_json(
+                        {"event": "pong", "room_id": room_id, "version": cursor, "data": {}}
+                    )
+                await asyncio.sleep(0.2)
+            except asyncio.TimeoutError:
+                pass
     except WebSocketDisconnect:
-        ws_manager.disconnect(room_id, websocket)
+        return

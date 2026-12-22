@@ -19,7 +19,7 @@ class MCPClient:
         try:
             with httpx.Client(timeout=self._config.timeout_seconds) as client:
                 response = client.get(self._config.server_url)
-                return response.status_code < 500
+                return response.is_success
         except httpx.TimeoutException as exc:
             raise MCPTimeoutError("Timed out connecting to configured MCP server.") from exc
         except httpx.HTTPError as exc:

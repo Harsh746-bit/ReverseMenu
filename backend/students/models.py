@@ -1,4 +1,4 @@
-"""Student profile ORM model (Member 1 domain)."""
+"""Student profile ORM model."""
 
 from datetime import datetime, timezone
 
@@ -27,6 +27,8 @@ class StudentProfile(Base):
     preferred_collection_point_id: Mapped[int | None] = mapped_column(
         ForeignKey("collection_points.id", ondelete="SET NULL"), nullable=True
     )
+    hostel: Mapped[str] = mapped_column(String(100),server_default="")
+    restrictions: Mapped[str] = mapped_column(String(240),server_default="")
     dietary_preference: Mapped[str] = mapped_column(String(64), nullable=False, default="Vegetarian")
     monthly_budget_paise: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     preferred_meal_budget_paise: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

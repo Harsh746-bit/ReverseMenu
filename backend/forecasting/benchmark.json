@@ -1,0 +1,106 @@
+{
+  "synthetic": true,
+  "selected": "Boosting",
+  "validation": {
+    "Average": {
+      "mae": 4.9575,
+      "rmse": 5.956139646599626,
+      "wape": 0.3018921270117442
+    },
+    "Linear": {
+      "mae": 2.5236178799878157,
+      "rmse": 3.337848199900915,
+      "wape": 0.15367833979917103
+    },
+    "Forest": {
+      "mae": 2.453684408466792,
+      "rmse": 3.046583158197108,
+      "wape": 0.14941966819719482
+    },
+    "Boosting": {
+      "mae": 2.4383527051658542,
+      "rmse": 3.0356170381328424,
+      "wape": 0.1484860281527706
+    }
+  },
+  "test": {
+    "Average": {
+      "mae": 4.842602040816327,
+      "rmse": 5.859423554220594,
+      "wape": 0.2910967306630682
+    },
+    "Linear": {
+      "mae": 2.677710935120317,
+      "rmse": 3.2852291788978,
+      "wape": 0.16096158476463907
+    },
+    "Forest": {
+      "mae": 2.4675710164342703,
+      "rmse": 3.0254737551207267,
+      "wape": 0.14832973048552933
+    },
+    "Boosting": {
+      "mae": 2.471236160572888,
+      "rmse": 3.0323692260006077,
+      "wape": 0.1485500482954935
+    }
+  },
+  "week": [
+    {
+      "weekday": 0,
+      "peak": "Dinner",
+      "meals": 71,
+      "average": 67,
+      "Thali": 40,
+      "Rice bowls": 31
+    },
+    {
+      "weekday": 1,
+      "peak": "Dinner",
+      "meals": 82,
+      "average": 67,
+      "Thali": 45,
+      "Rice bowls": 37
+    },
+    {
+      "weekday": 2,
+      "peak": "Dinner",
+      "meals": 82,
+      "average": 67,
+      "Thali": 45,
+      "Rice bowls": 37
+    },
+    {
+      "weekday": 3,
+      "peak": "Dinner",
+      "meals": 76,
+      "average": 67,
+      "Thali": 43,
+      "Rice bowls": 33
+    },
+    {
+      "weekday": 4,
+      "peak": "Dinner",
+      "meals": 80,
+      "average": 67,
+      "Thali": 44,
+      "Rice bowls": 36
+    },
+    {
+      "weekday": 5,
+      "peak": "Dinner",
+      "meals": 33,
+      "average": 67,
+      "Thali": 20,
+      "Rice bowls": 13
+    },
+    {
+      "weekday": 6,
+      "peak": "Dinner",
+      "meals": 41,
+      "average": 67,
+      "Thali": 24,
+      "Rice bowls": 17
+    }
+  ]
+}

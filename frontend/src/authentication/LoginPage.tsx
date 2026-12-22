@@ -56,10 +56,11 @@ export function LoginPage() {
     }
   };
 
-  const fillDemoAccount = (email: string, password: string) => {
+  const fillDemoAccount = async (email: string, password: string) => {
     setServerError(null);
     setValue("email", email, { shouldValidate: true });
     setValue("password", password, { shouldValidate: true });
+    await onSubmit({ email, password });
   };
 
   return (
@@ -73,7 +74,6 @@ export function LoginPage() {
             <ArrowLeft className="h-4 w-4" />
             Back to home
           </Link>
-          <Badge variant="orange">Phase 01 Auth</Badge>
         </div>
 
         <Card className="p-6 sm:p-8 shadow-elevated">
@@ -120,16 +120,26 @@ export function LoginPage() {
             </Button>
           </form>
 
+          <div className="mt-5 rounded-2xl border border-[#FFE1C7] bg-[#FFF8F2] p-4 text-center">
+            <p className="text-xs font-medium text-[#71717A]">New student on campus?</p>
+            <Link
+              className="mt-2 inline-flex w-full items-center justify-center rounded-xl border border-[#FC8019] bg-white px-4 py-2.5 text-sm font-bold text-[#DC5C05] transition hover:bg-[#FFF3E8]"
+              to="/register"
+            >
+              Create a student account
+            </Link>
+          </div>
+
           {DEMO_ACCOUNTS_ENABLED && (
             <div className="mt-6 border-t border-[#E5E7EB] pt-5">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-semibold uppercase tracking-wider text-[#71717A]">
-                  Development Demo Accounts
+                  Quick Demo Login
                 </p>
-                <Badge variant="neutral">Dev Only</Badge>
+                <Badge variant="neutral">1-Click</Badge>
               </div>
               <p className="mt-1 text-xs text-[#71717A]">
-                Click a role below to prefill local development credentials.
+                Click a role below to sign in immediately for review.
               </p>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 {DEMO_CREDENTIALS.map((acc) => (
