@@ -377,6 +377,7 @@ def run_rich_seed() -> dict:
             quantity=12,
             terms={
                 "title": o_active.title,
+                "pickup": restaurant.restaurant_name,
                 "destination": "Hostel Gate",
                 "reference": 12900,
                 "items": [["Butter Roti", 3, "pcs"], ["Shahi Paneer", 1, "portion"]],
@@ -390,6 +391,24 @@ def run_rich_seed() -> dict:
         )
         db.add(b_active)
         db.flush()
+        db.add(
+            Quote(
+                offer_id=o_active.id,
+                version=1,
+                snapshot={
+                    "offer_id": o_active.id,
+                    "status": "LOCKED",
+                    "current_unit_price_paise": 8900,
+                    "eligible_meals": 12,
+                    "waiting_meals": 0,
+                    "maximum_capacity": 30,
+                    "next_threshold": None,
+                    "next_unit_price_paise": None,
+                    "additional_eligible_meals_needed": None,
+                    "version": 1,
+                },
+            )
+        )
         ord_stu = Order(
             batch_id=b_active.id,
             commitment_id=c_stu.id,
@@ -500,6 +519,7 @@ def run_rich_seed() -> dict:
             quantity=12,
             terms={
                 "title": o_done.title,
+                "pickup": restaurant.restaurant_name,
                 "destination": "Hostel Gate",
                 "reference": 11900,
                 "items": [["Masala Dosa", 1, "pcs"]],
@@ -513,6 +533,24 @@ def run_rich_seed() -> dict:
         )
         db.add(b_done)
         db.flush()
+        db.add(
+            Quote(
+                offer_id=o_done.id,
+                version=1,
+                snapshot={
+                    "offer_id": o_done.id,
+                    "status": "LOCKED",
+                    "current_unit_price_paise": 7900,
+                    "eligible_meals": 12,
+                    "waiting_meals": 0,
+                    "maximum_capacity": 30,
+                    "next_threshold": None,
+                    "next_unit_price_paise": None,
+                    "additional_eligible_meals_needed": None,
+                    "version": 1,
+                },
+            )
+        )
         ord_done = Order(
             batch_id=b_done.id,
             commitment_id=c_done.id,

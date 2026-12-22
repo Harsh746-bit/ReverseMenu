@@ -66,7 +66,7 @@ export function LandingPage() {
   const lowestUnlocked = participants >= maxUnlockParticipants;
 
   return (
-    <div className="min-h-screen bg-[#FFFAF5] text-[#18181B]">
+    <div className="min-h-screen overflow-x-hidden bg-[#FFFAF5] text-[#18181B]">
       {/* Navigation */}
       <header className="sticky top-0 z-30 border-b border-[#EFE4DA] bg-white/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
@@ -448,7 +448,7 @@ export function LandingPage() {
         </div>
 
         {/* Comparison Table */}
-        <Card className="mt-8 overflow-hidden border-[#EFE4DA] bg-white p-0">
+        <Card className="mt-8 min-w-0 overflow-hidden border-[#EFE4DA] bg-white p-0">
           <div className="border-b border-[#EFE4DA] bg-[#FFF8F2] px-5 py-3.5">
             <h3 className="text-sm font-bold text-[#18181B]">
               Traditional Food Delivery vs. ReverseMenu

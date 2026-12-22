@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { useInRouterContext, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
@@ -88,7 +89,13 @@ function DemoRoleModalInner({
     setErrorMsg(null);
     setLoadingRole(card.role);
     try {
-      const user = await login({ email: card.email, password: card.password });
+      let user;
+      try {
+        user = await login({ email: card.email, password: card.password });
+      } catch {
+        await new Promise((r) => setTimeout(r, 600));
+        user = await login({ email: card.email, password: card.password });
+      }
       onClose();
       const target = getRoleDashboardPath(user.role);
       if (inRouter) navigate(target);
@@ -214,7 +221,8 @@ export function DemoRoleModal({
   onClose: () => void;
 }) {
   if (!isOpen) return null;
-  return <DemoRoleModalInner onClose={onClose} />;
+  if (typeof document === "undefined") return <DemoRoleModalInner onClose={onClose} />;
+  return createPortal(<DemoRoleModalInner onClose={onClose} />, document.body);
 }
 
 export function SwitchDemoRoleButton({ className = "" }: { className?: string }) {

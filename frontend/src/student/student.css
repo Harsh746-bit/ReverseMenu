@@ -115,13 +115,13 @@
 }
 
 .student nav {
-  gap: 4px;
+  gap: 2px;
 }
 
 .student nav button {
   color: var(--muted);
-  font-size: 14px;
-  padding: 8px 14px;
+  font-size: 13px;
+  padding: 7px 10px;
   border-radius: 999px;
 }
 
